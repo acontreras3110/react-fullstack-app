@@ -347,3 +347,12 @@ API: `POST /api/templates/{id}/render`, `lib/pdf.ts`. Web: `feature/fill/` (`Liv
 (throttling) las viejas salen como *canceled*. React DevTools -> *Highlight updates*: al teclear solo
 parpadea `LivePreview`. Genera un PDF y pulsa «Cancelar».
 
+
+## Extra · Botón «Rellenar con datos de prueba» ✅
+
+- `fill/dummyData.ts` (función pura): `FormField[]` -> valores, adivinados por el nombre del comodín
+  (rut, fecha, monto, `medio-pago` = `1`...). Listas con 3 filas.
+- `reset(valores, { keepDefaultValues: true })`: reemplaza todo el formulario de una vez (incluidas las filas
+  de `useFieldArray`) y la vista previa se actualiza sola por `useWatch`. «Limpiar» sigue vaciando.
+  ❌ `setValue` campo por campo.
+- Probado con «Condiciones endoso»: 51 inputs llenos, vista previa actualizada, PDF generado sin errores.

@@ -5,6 +5,7 @@ formulario a partir de ella y, al rellenarlo, el servidor devuelve el **PDF** fi
 
 1. **Editar plantilla**: editor visual (como un Word) o de código, con comodines Handlebars.
 2. **Rellenar formulario**: se genera solo, con un campo por comodín y validación.
+   El botón **🎲 Rellenar con datos de prueba** completa todo de una vez (listas con 3 filas).
 3. **Vista previa en vivo**: mientras escribes se ve el documento con tus datos.
 4. **Generar PDF**: el servidor rellena la plantilla y Chromium (Playwright) la imprime en PDF.
    Se puede **cancelar** a medias.

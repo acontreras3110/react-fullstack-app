@@ -10,6 +10,7 @@
 // Validación: esquema Zod generado en runtime + zodResolver.
 //   mode 'onTouched': valida un campo al salir de él y, desde entonces, en cada tecla.
 import type { UseFormReturn } from 'react-hook-form'
+import { buildDummyValues } from './dummyData'
 import type { FormField, FormValues } from './formModel'
 import { ListField } from './ListField'
 
@@ -44,10 +45,23 @@ export function DynamicForm({
 
   if (fields.length === 0) return <p className="muted">La plantilla no tiene comodines: no hay nada que rellenar.</p>
 
+  // reset(valores) reemplaza TODO el formulario de una vez (también las filas de las listas)
+  // y la vista previa se entera por useWatch.
+  // ❌ setValue campo por campo: 40 llamadas y las listas habría que ampliarlas aparte.
+  // keepDefaultValues: los datos dummy NO pasan a ser los iniciales; «Limpiar» sigue vaciando.
+  const fillDummy = () => reset(buildDummyValues(fields), { keepDefaultValues: true })
+
   return (
     // handleSubmit(fn): previene el submit del navegador, valida con Zod y SOLO llama a fn
     // si todo es válido (con los datos ya parseados: strings recortados por .trim()).
     <form className="dynamic-form" onSubmit={handleSubmit(onSubmit)} noValidate>
+      {/* Arriba: en formularios largos se ve sin hacer scroll. */}
+      <div className="form-actions">
+        <button type="button" onClick={fillDummy}>
+          🎲 Rellenar con datos de prueba
+        </button>
+      </div>
+
       <div className="form-grid">
         {fields
           .filter((f) => f.kind === 'value')
