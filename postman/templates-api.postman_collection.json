@@ -1,0 +1,522 @@
+{
+  "info": {
+    "name": "Templates API (react-fullstack-app)",
+    "description": "Generador de documentos: plantillas HTML con comodines Handlebars -> PDF.\n\nEjecuta las carpetas **en orden** (Runner): `Crear plantilla` guarda `templateId` y el resto lo usa.\nVariable `baseUrl`: http://localhost:3010 (dev) o http://localhost:3000 (Docker).\nContrato completo: `{{baseUrl}}/api/openapi.json` · Swagger UI: `{{baseUrl}}/api/docs`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3010"
+    },
+    {
+      "key": "templateId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1 · Sistema",
+      "item": [
+        {
+          "name": "Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"status ok\", () => pm.expect(pm.response.json().status).to.eql(\"ok\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "OpenAPI (contrato)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"tiene la ruta del PDF\", () => pm.expect(pm.response.json().paths).to.have.property(\"/api/templates/{id}/pdf\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/openapi.json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "openapi.json"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 · Plantillas (CRUD)",
+      "item": [
+        {
+          "name": "Crear plantilla",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "const t = pm.response.json();",
+                  "pm.collectionVariables.set(\"templateId\", t.id);",
+                  "pm.test(\"detecta las 3 variables\", () => pm.expect(t.variables.map(v => v.key)).to.have.members([\"cliente\", \"medio-pago\", \"coberturas\"]));",
+                  "pm.test(\"trae dataMapping\", () => pm.expect(t.dataMapping).to.have.property(\"coberturas\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/templates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "templates"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Carta Postman\",\n  \"html\": \"<!DOCTYPE html>\\n<html lang=\\\"es\\\"><head><meta charset=\\\"utf-8\\\"><style>body{font-family:sans-serif} td{border:1px solid #999;padding:4px}</style></head>\\n<body>\\n  <h1>Carta para {{cliente}}</h1>\\n  {{#ifEquals medio-pago 1}}<p>Pago con PAT.</p>{{else}}<p>Pago con cupón.</p>{{/ifEquals}}\\n  <table><tbody>{{#each coberturas}}<tr><td>{{codigo}}</td><td>{{descripcion}}</td></tr>{{/each}}</tbody></table>\\n</body></html>\",\n  \"variables\": [\n    {\n      \"key\": \"cliente\",\n      \"label\": \"Cliente\",\n      \"required\": true\n    },\n    {\n      \"key\": \"medio-pago\",\n      \"label\": \"Medio de pago (1 = PAT)\",\n      \"required\": true\n    },\n    {\n      \"key\": \"coberturas\",\n      \"label\": \"Coberturas\",\n      \"required\": true\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Crea una plantilla de ejemplo y guarda su id en la variable `templateId`."
+          }
+        },
+        {
+          "name": "Listar plantillas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"incluye la creada\", () => pm.expect(pm.response.json().items.map(i => i.id)).to.include(Number(pm.collectionVariables.get(\"templateId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/templates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "templates"
+              ]
+            },
+            "description": "Listado SIN html (ligero)."
+          }
+        },
+        {
+          "name": "Obtener plantilla",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"trae html\", () => pm.expect(pm.response.json().html).to.include(\"{{cliente}}\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/templates/{{templateId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "templates",
+                "{{templateId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reemplazar plantilla (PUT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const t = pm.response.json();",
+                  "pm.test(\"nombre actualizado\", () => pm.expect(t.name).to.eql(\"Carta Postman (editada)\"));",
+                  "pm.test(\"<script> saneado\", () => pm.expect(t.html).to.not.include(\"<script>\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/templates/{{templateId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "templates",
+                "{{templateId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Carta Postman (editada)\",\n  \"html\": \"<!DOCTYPE html>\\n<html lang=\\\"es\\\"><head><meta charset=\\\"utf-8\\\"><style>body{font-family:sans-serif} td{border:1px solid #999;padding:4px}</style></head>\\n<body>\\n  <script>alert(1)</script><h1>Carta para {{cliente}}</h1>\\n  {{#ifEquals medio-pago 1}}<p>Pago con PAT.</p>{{else}}<p>Pago con cupón.</p>{{/ifEquals}}\\n  <table><tbody>{{#each coberturas}}<tr><td>{{codigo}}</td><td>{{descripcion}}</td></tr>{{/each}}</tbody></table>\\n</body></html>\",\n  \"variables\": [\n    {\n      \"key\": \"cliente\",\n      \"label\": \"Cliente\",\n      \"required\": true\n    },\n    {\n      \"key\": \"medio-pago\",\n      \"label\": \"Medio de pago (1 = PAT)\",\n      \"required\": true\n    },\n    {\n      \"key\": \"coberturas\",\n      \"label\": \"Coberturas\",\n      \"required\": true\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "PUT = reemplazo completo: name + html + variables. El `<script>` se elimina al guardar (saneado)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 · PDF",
+      "item": [
+        {
+          "name": "Generar PDF",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"es un PDF\", () => pm.expect(r.pdfBase64).to.match(/^JVBERi0/) /* \"%PDF-\" en Base64 */);",
+                  "pm.test(\"filename .pdf\", () => pm.expect(r.filename).to.match(/\\.pdf$/));",
+                  "pm.visualizer.set(`<embed src=\"data:application/pdf;base64,{{b64}}\" width=\"100%\" height=\"800\">`, { b64: r.pdfBase64 });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/templates/{{templateId}}/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "templates",
+                "{{templateId}}",
+                "pdf"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"cliente\": \"Ana <b>Pérez</b>\",\n    \"medio-pago\": \"1\",\n    \"coberturas\": [\n      {\n        \"codigo\": \"A1\",\n        \"descripcion\": \"Incendio\"\n      },\n      {\n        \"codigo\": \"B2\",\n        \"descripcion\": \"Robo\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Rellena la plantilla guardada con `data` y devuelve `{ filename, pdfBase64 }`.\nPara ver el PDF: copia `pdfBase64` y pégalo en un decodificador Base64 -> PDF, o usa la pestaña *Visualize*."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 · Errores",
+      "item": [
+        {
+          "name": "422 · Falta dato obligatorio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"detail explica qué falta\", () => pm.expect(pm.response.json().detail).to.include(\"Faltan datos obligatorios\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/templates/{{templateId}}/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "templates",
+                "{{templateId}}",
+                "pdf"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"cliente\": \"Ana\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "422 · Handlebars inválido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"tiene detail\", () => pm.expect(pm.response.json()).to.have.property(\"detail\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/templates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "templates"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rota\",\n  \"html\": \"<p>{{#if x}}sin cerrar</p>\",\n  \"variables\": [\n    {\n      \"key\": \"x\",\n      \"label\": \"X\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "422 · Variable usada sin definir",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 422\", () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/templates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "templates"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sin definir\",\n  \"html\": \"<p>{{cliente}}</p>\",\n  \"variables\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "404 · Plantilla inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/templates/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "templates",
+                "999999"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5 · Limpieza",
+      "item": [
+        {
+          "name": "Eliminar plantilla",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/templates/{{templateId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "templates",
+                "{{templateId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Comprobar que ya no existe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/templates/{{templateId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "templates",
+                "{{templateId}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -281,3 +281,11 @@ Probado: PDF de 3 páginas de `condiciones-endoso.html` (diseño original, firma
 - `GET /api/docs` (`api/src/app/api/docs/route.ts`): HTML con Swagger UI desde CDN apuntando a
   `/api/openapi.json` (ruta relativa: sirve en :3010 y :3000). Sin dependencias nuevas.
 - Probado: lista los 6 endpoints; *Execute* en `GET /api/templates` -> 200 con datos reales. 16 tests de API.
+
+## Extra · Colección Postman ✅
+
+- `postman/templates-api.postman_collection.json` (formato v2.1): 13 peticiones en 5 carpetas, cada una con tests.
+- *Crear plantilla* guarda el id con `pm.collectionVariables.set("templateId", ...)`; el resto usa `{{templateId}}`
+  -> se ejecuta en orden con el Runner y al final se borra lo creado (no ensucia la BD).
+- *Generar PDF* comprueba que `pdfBase64` empieza por `JVBERi0` (= `%PDF-` en Base64) y lo muestra en *Visualize*.
+- Probado con Newman contra :3010 -> 13 peticiones, 25 asserts, 0 fallos.

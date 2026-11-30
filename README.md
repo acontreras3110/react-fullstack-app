@@ -86,6 +86,7 @@ flowchart LR
 react-fullstack-app/
 ├── docker-compose.yml          db (Postgres) + migrate + api
 ├── CLAUDE.md                   plan por pasos y decisiones de diseño
+├── postman/                    colección Postman (todos los endpoints + tests)
 │
 ├── api/                        ── SERVIDOR (Next.js) ──
 │   ├── Dockerfile              imagen con Chromium (Playwright)
@@ -185,6 +186,26 @@ cd web && npm run gen:api        # regenera src/api/schema.d.ts desde /api/opena
 - **Swagger UI:** http://localhost:3010/api/docs (dev) o http://localhost:3000/api/docs (Docker).
   Lista los endpoints y con **Execute** hace la petición real (mismo origen, sin CORS).
   Es un HTML que carga `swagger-ui-dist` (versión fijada) desde CDN: sin dependencias npm.
+
+### Colección Postman
+
+[`postman/templates-api.postman_collection.json`](postman/templates-api.postman_collection.json):
+Postman → **Import** → elegir el archivo. Variable `baseUrl` = `http://localhost:3010` (dev) o `:3000` (Docker).
+
+| Carpeta | Peticiones |
+|---|---|
+| 1 · Sistema | Health, OpenAPI |
+| 2 · Plantillas | Crear (guarda `templateId`), Listar, Obtener, Reemplazar (PUT, comprueba el saneado de `<script>`) |
+| 3 · PDF | Generar PDF (pestaña **Visualize** muestra el PDF) |
+| 4 · Errores | 422 falta dato, 422 Handlebars inválido, 422 variable sin definir, 404 |
+| 5 · Limpieza | Eliminar y comprobar 404 |
+
+Cada petición trae **tests**. Ejecutarla entera (Runner de Postman o por consola):
+
+```bash
+npx newman run postman/templates-api.postman_collection.json            # 13 peticiones, 25 asserts
+npx newman run postman/templates-api.postman_collection.json --env-var baseUrl=http://localhost:3000
+```
 
 ### Seguridad del PDF (por capas)
 
