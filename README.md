@@ -92,6 +92,7 @@ react-fullstack-app/
 │   ├── drizzle/                migraciones SQL generadas
 │   ├── src/
 │   │   ├── app/api/            un archivo route.ts por endpoint
+│   │   │   ├── docs/                   GET  Swagger UI (probar la API)
 │   │   │   ├── health/                 GET  estado
 │   │   │   ├── openapi.json/           GET  especificación OpenAPI
 │   │   │   └── templates/              GET lista · POST crear
@@ -160,7 +161,8 @@ cd web && npm run gen:api        # regenera src/api/schema.d.ts desde /api/opena
 | PUT | `/api/templates/:id` | Reemplazar `{ name, html, variables }` |
 | DELETE | `/api/templates/:id` | Eliminar |
 | POST | `/api/templates/:id/pdf` | Generar PDF `{ data }` → `{ filename, pdfBase64 }` |
-| GET | `/api/openapi.json` | Especificación OpenAPI |
+| GET | `/api/openapi.json` | Especificación OpenAPI (contrato) |
+| GET | `/api/docs` | **Swagger UI**: leer y probar la API en el navegador |
 
 - Comodín = expresión Handlebars en el HTML: `{{cliente-nombre}}`, `{{#if x}}`, `{{#each coberturas}}`, `{{#ifEquals medio-pago 1}}`.
 - Variable: `{ key, label, required }` (`required` por defecto `true`). Errores: `{ detail }` (422 si la plantilla
@@ -173,6 +175,16 @@ cd web && npm run gen:api        # regenera src/api/schema.d.ts desde /api/opena
   "coberturas": [{ "codigo": "", "descripcion": "" }]
 }
 ```
+
+### OpenAPI y Swagger UI
+
+`/api/openapi.json` es el **contrato** de la API (rutas, cuerpos, respuestas). Se genera en
+`api/src/lib/openapi.ts` a partir de los **mismos esquemas Zod** que validan las peticiones, así que no se desfasa.
+
+- **Tipos del front:** `cd web && npm run gen:api` lo lee y escribe `src/api/schema.d.ts`.
+- **Swagger UI:** http://localhost:3010/api/docs (dev) o http://localhost:3000/api/docs (Docker).
+  Lista los endpoints y con **Execute** hace la petición real (mismo origen, sin CORS).
+  Es un HTML que carga `swagger-ui-dist` (versión fijada) desde CDN: sin dependencias npm.
 
 ### Seguridad del PDF (por capas)
 

@@ -273,3 +273,11 @@ Probado: PDF de 3 páginas de `condiciones-endoso.html` (diseño original, firma
 `ifEquals medio-pago 1`, fila de `coberturas`, `<b>` del usuario como texto). En el navegador:
 "Generando PDF…" con botón deshabilitado -> visor; al regenerar la URL vieja queda revocada;
 504 simulado -> mensaje de error. 15 tests de API (incluye PDF real con Playwright).
+
+## Extra · Swagger UI en `/api/docs` ✅
+
+- `openapi.json` = contrato de la API (como `/openapi.json` de FastAPI), generado desde los esquemas Zod.
+  Lo usa `npm run gen:api` para los tipos del front (`components['schemas']['TemplateOut']`).
+- `GET /api/docs` (`api/src/app/api/docs/route.ts`): HTML con Swagger UI desde CDN apuntando a
+  `/api/openapi.json` (ruta relativa: sirve en :3010 y :3000). Sin dependencias nuevas.
+- Probado: lista los 6 endpoints; *Execute* en `GET /api/templates` -> 200 con datos reales. 16 tests de API.

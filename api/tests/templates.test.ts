@@ -150,3 +150,14 @@ describe("Handlebars inválido", () => {
     expect((await r.json()).detail).toContain("Handlebars");
   });
 });
+
+describe("GET /api/docs", () => {
+  it("sirve Swagger UI apuntando al contrato OpenAPI", async () => {
+    const docs = await import("@/app/api/docs/route");
+    const res = docs.GET();
+    expect(res.headers.get("content-type")).toContain("text/html");
+    const html = await res.text();
+    expect(html).toContain("swagger-ui-dist@5.17.14");
+    expect(html).toContain('url: "/api/openapi.json"');
+  });
+});
