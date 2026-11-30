@@ -459,3 +459,14 @@ button.primary {
   border-radius: 8px;
   background: #fff;
 }
+
+/* ---------- Columna derecha: vista previa en vivo | PDF (paso 7) ---------- */
+.result-tabs {
+  margin-bottom: 8px;
+}
+
+/* La hoja carta puede ser más ancha que la columna: el scroll queda dentro de la mesa. */
+.live-preview .preview-desk {
+  height: calc(100vh - 190px);
+  padding: 8px;
+}

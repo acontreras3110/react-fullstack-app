@@ -9,33 +9,36 @@
 //
 // Validación: esquema Zod generado en runtime + zodResolver.
 //   mode 'onTouched': valida un campo al salir de él y, desde entonces, en cada tecla.
-import { useForm, type Resolver } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { buildDefaults, buildSchema, type FormField, type FormValues } from './formModel'
+import type { UseFormReturn } from 'react-hook-form'
+import type { FormField, FormValues } from './formModel'
 import { ListField } from './ListField'
 
 type DynamicFormProps = {
+  // El useForm lo crea el PADRE (useTemplateForm): así la vista previa puede observar los
+  // mismos valores. Este componente solo pinta los campos.
+  form: UseFormReturn<FormValues>
   fields: FormField[]
   onSubmit: (values: FormValues) => void
   submitLabel?: string
   submitting?: boolean // el padre está procesando el envío (p. ej. generando el PDF)
+  onCancel?: () => void // si se pasa, se muestra «Cancelar» mientras `submitting`
 }
 
-export function DynamicForm({ fields, onSubmit, submitLabel = 'Enviar', submitting = false }: DynamicFormProps) {
-  // useForm lee defaultValues y resolver SOLO al montar. Si la plantilla cambia, el padre
-  // pasa otra `key` y este componente se monta de nuevo (mismo truco que el paso 4).
+export function DynamicForm({
+  form,
+  fields,
+  onSubmit,
+  submitLabel = 'Enviar',
+  submitting = false,
+  onCancel,
+}: DynamicFormProps) {
   const {
     register,
     control,
     handleSubmit,
     reset,
     formState: { errors, isSubmitted, isValid },
-  } = useForm<FormValues>({
-    defaultValues: buildDefaults(fields),
-    // El esquema es dinámico (su tipo TS no se conoce al compilar): se tipa a mano.
-    resolver: zodResolver(buildSchema(fields)) as Resolver<FormValues>,
-    mode: 'onTouched',
-  })
+  } = form
 
   const errorCount = Object.keys(errors).length
 
@@ -72,6 +75,12 @@ export function DynamicForm({ fields, onSubmit, submitLabel = 'Enviar', submitti
         <button type="submit" className="primary" disabled={submitting}>
           {submitLabel}
         </button>
+        {submitting && onCancel && (
+          // type="button": sin él, un botón dentro de un <form> ENVÍA el formulario.
+          <button type="button" onClick={onCancel}>
+            Cancelar
+          </button>
+        )}
         <button type="button" onClick={() => reset()}>
           Limpiar
         </button>

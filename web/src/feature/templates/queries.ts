@@ -4,16 +4,20 @@
 //   useTemplate(id)      GET detalle -> caché ['templates', 'detail', id]
 //   useSaveTemplate()    POST (nuevo) o PUT (existente)
 //   useDeleteTemplate()  DELETE
+//   useTemplatePreview() POST /render -> caché ['templates', 'preview', id, updatedAt, datos]
+//   useGeneratePdf()     POST /pdf    -> mutación cancelable
 //
 // 🔑 Query keys en UN sitio (fábrica `templateKeys`): así invalidar ['templates'] marca
 //    como viejas TODAS las queries de plantillas (prefijo), y nunca se escribe mal una clave.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 import {
   createTemplate,
   deleteTemplate,
   generatePdf,
   getTemplate,
   listTemplates,
+  renderTemplate,
   updateTemplate,
   type Template,
   type RenderInput,
@@ -24,6 +28,9 @@ export const templateKeys = {
   all: ['templates'] as const,
   list: () => [...templateKeys.all, 'list'] as const,
   detail: (id: number) => [...templateKeys.all, 'detail', id] as const,
+  // 🔑 La key lleva TODO lo que cambia el resultado: plantilla, versión y datos.
+  preview: (id: number, updatedAt: string, dataJson: string) =>
+    [...templateKeys.all, 'preview', id, updatedAt, dataJson] as const,
 }
 
 export function useTemplates() {
@@ -75,13 +82,79 @@ export function useDeleteTemplate() {
 }
 
 /**
+ * Vista previa en vivo. Es un POST, pero conceptualmente es una LECTURA: mismos datos ->
+ * mismo HTML, sin efectos en el servidor. Por eso useQuery (decide la intención, no el verbo).
+ *
+ * 🔑 Cancelación AUTOMÁTICA: TanStack Query crea un AbortController por petición y entrega
+ *    `signal` a la queryFn. Si la key cambia (el usuario siguió escribiendo) y nadie observa ya
+ *    la petición vieja, la ABORTA. Solo ocurre si la queryFn usa `signal`.
+ *    ❌ useEffect + fetch: la respuesta vieja puede llegar después de la nueva y pisarla.
+ *    ✅ Cada respuesta se guarda bajo SU key: es imposible mezclarlas.
+ *
+ * `dataJson` = los datos del formulario serializados (string: fácil de comparar y "debouncear").
+ */
+export function useTemplatePreview(id: number, updatedAt: string, dataJson: string, enabled: boolean) {
+  return useQuery({
+    queryKey: templateKeys.preview(id, updatedAt, dataJson),
+    queryFn: ({ signal }) => renderTemplate(id, JSON.parse(dataJson) as RenderInput['data'], signal),
+    enabled, // false = la vista previa no se ve: no pedir nada
+    // Key nueva = query sin datos. Sin esto, el iframe desaparecería en cada pausa (parpadeo).
+    // ✅ Mientras llega la nueva, `data` sigue siendo la anterior (isPlaceholderData = true).
+    placeholderData: keepPreviousData,
+    staleTime: Infinity, // el mismo input siempre da lo mismo: no hace falta refrescar
+    gcTime: 30_000, // cada pausa al escribir crea una entrada: no acumularlas 5 min (defecto)
+    retry: false, // un 422 fallaría igual 3 veces; y la siguiente tecla ya reintenta
+    refetchOnWindowFocus: false,
+  })
+}
+
+type PdfVariables = { id: number; data: RenderInput['data']; signal: AbortSignal }
+
+/**
  * Generar PDF: es una MUTACIÓN aunque no cambie datos en el servidor.
  * useQuery es para LEER algo identificado por una key (se cachea, se refresca solo).
  * Esto es una ACCIÓN que dispara el usuario con un botón -> useMutation (nada de caché
  * ni reintentos automáticos: no queremos 3 PDFs por un error).
+ *
+ * 🔑 Cancelación MANUAL: a diferencia de useQuery, useMutation NO entrega `signal`.
+ *    El AbortController lo creamos nosotros, uno POR PETICIÓN (uno abortado no se reutiliza).
+ *    Va en useRef: debe sobrevivir entre renders y cambiarlo no debe re-renderizar.
+ *    ❌ const controller = new AbortController() en el cuerpo del hook: uno nuevo en cada
+ *       render; «Cancelar» abortaría uno que no es el de la petición en curso.
+ *    ❌ useState(controller): re-render sin motivo (nada en pantalla depende de él).
  */
 export function useGeneratePdf() {
-  return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: RenderInput['data'] }) => generatePdf(id, data),
+  const controllerRef = useRef<AbortController | null>(null)
+  const mutation = useMutation({
+    mutationFn: ({ id, data, signal }: PdfVariables) => generatePdf(id, data, signal),
   })
+
+  // Si el componente se desmonta (se abre otra plantilla), la petición ya no le sirve a nadie.
+  // StrictMode (dev) monta-limpia-monta: aquí es inocuo porque al montar no hay petición
+  // (se lanzan desde un clic, nunca desde un efecto).
+  useEffect(() => () => controllerRef.current?.abort(), [])
+
+  const generate = (id: number, data: RenderInput['data']) => {
+    controllerRef.current?.abort() // por si quedara una anterior en vuelo
+    const controller = new AbortController()
+    controllerRef.current = controller
+    // useMutation solo refleja la ÚLTIMA llamada a mutate: aunque la abortada falle después,
+    // no pisa el estado de la nueva.
+    mutation.mutate({ id, data, signal: controller.signal })
+  }
+
+  const cancel = () => controllerRef.current?.abort()
+
+  // Cancelar hace RECHAZAR la promesa, así que para useMutation es un "error".
+  // DERIVADO (sin otro useState): si la señal de la última petición está abortada, no es un fallo.
+  const isCancelled = mutation.isError && mutation.variables.signal.aborted
+
+  return {
+    generate,
+    cancel,
+    isCancelled,
+    isPending: mutation.isPending,
+    error: isCancelled ? null : mutation.error,
+    data: mutation.data,
+  }
 }

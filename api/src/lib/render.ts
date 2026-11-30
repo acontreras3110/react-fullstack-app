@@ -29,8 +29,16 @@ export type RenderData = z.infer<typeof RenderInput>["data"];
 const isEmpty = (v: RenderData[string] | undefined) =>
   v === undefined || (typeof v === "string" ? v.trim() === "" : v.length === 0);
 
-export function renderTemplate(template: Pick<Template, "html" | "variables">, data: RenderData): string {
-  const missing = template.variables.filter((v) => v.required && isEmpty(data[v.key]));
+/**
+ * `requireAll: false` = VISTA PREVIA (el usuario aún escribe): no exige los obligatorios y
+ * los que faltan salen vacíos. Todo lo demás es el mismo camino que el PDF.
+ */
+export function renderTemplate(
+  template: Pick<Template, "html" | "variables">,
+  data: RenderData,
+  { requireAll = true }: { requireAll?: boolean } = {},
+): string {
+  const missing = requireAll ? template.variables.filter((v) => v.required && isEmpty(data[v.key])) : [];
   if (missing.length) {
     throw new HttpError(422, `Faltan datos obligatorios: ${missing.map((v) => v.label).join(", ")}`);
   }

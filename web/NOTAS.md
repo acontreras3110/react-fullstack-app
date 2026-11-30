@@ -289,3 +289,61 @@ Probado: PDF de 3 páginas de `condiciones-endoso.html` (diseño original, firma
   -> se ejecuta en orden con el Runner y al final se borra lo creado (no ensucia la BD).
 - *Generar PDF* comprueba que `pdfBase64` empieza por `JVBERi0` (= `%PDF-` en Base64) y lo muestra en *Visualize*.
 - Probado con Newman contra :3010 -> 13 peticiones, 25 asserts, 0 fallos.
+
+## Paso 7 · Vista previa en vivo y cancelación ✅
+API: `POST /api/templates/{id}/render`, `lib/pdf.ts`. Web: `feature/fill/` (`LivePreview.tsx`,
+`useDebouncedValue.ts`, `useTemplateForm.ts`, `FillTemplate.tsx`) y `templates/queries.ts`.
+
+**Observar el formulario sin re-renderizarlo**
+- **`useWatch({ control })`**: suscripción a los valores; re-renderiza **solo al componente que lo
+  llama** (`LivePreview`). ❌ `form.watch()` en el padre: todo el formulario por cada tecla.
+- Para eso `useForm` subió al padre (`useTemplateForm`): *lifting state up* sin copiar los valores
+  a `useState`.
+- `JSON.stringify(values)` en el render: foto inmutable (RHF muta sus arrays) y comparable por valor.
+
+**Debounce** (`useDebouncedValue`, 400 ms)
+- `useEffect` + `setTimeout` + cleanup: cada cambio cancela el temporizador anterior.
+- La dependencia se compara por identidad: con un objeto nuevo en cada render no terminaría nunca.
+
+**La vista previa es una query** (`useTemplatePreview`)
+- POST, pero es una *lectura* (mismos datos -> mismo HTML) -> `useQuery`.
+- **Key con los datos**: `['templates','preview', id, updatedAt, datos]`. Cada respuesta se guarda en
+  su key: una vieja que llega tarde no puede pisar a la nueva (adiós race conditions).
+- **`placeholderData: keepPreviousData`**: mientras llega la key nueva se sigue viendo la anterior.
+  Si la nueva falla, `data` es `undefined`: se ve el error y «Reintentar».
+- `enabled` = vista previa visible; `staleTime: Infinity`, `gcTime: 30 s`, sin reintentos ni foco.
+- «actualizando…» es **derivado**: `snapshot !== debounced || isFetching`.
+
+**Cancelar: automático vs manual**
+- `AbortController.abort()` -> su `signal` avisa -> `fetch` corta y la promesa rechaza (`AbortError`).
+- **`useQuery`: automático.** Entrega `signal` a la `queryFn`; si nadie observa ya esa key, aborta.
+  Solo si la `queryFn` usa el `signal`.
+- **`useMutation`: manual.** `AbortController` por petición guardado en **`useRef`** (persiste entre
+  renders, no re-renderiza). Se aborta al pulsar «Cancelar» y al desmontar (cleanup de `useEffect`;
+  con StrictMode es inocuo porque al montar no hay petición).
+- Cancelar llega como `isError`; `isCancelled` se **deriva** de `variables.signal.aborted` y se muestra
+  «Generación cancelada», sin rojo.
+- `mutate` sucesivos: el hook solo refleja el último; la petición abortada no pisa a la nueva.
+- La mutación vive en `FillTemplate`, por encima de la `key={updatedAt}`; pestañas «Vista previa» /
+  «PDF» con `hidden` (no desmontan). Generar de nuevo (aunque se cancele) descarta el PDF anterior.
+
+**`<iframe sandbox="">`**
+- Sin scripts, sin formularios y con origen opaco (no puede tocar la app). `srcDoc` = el HTML.
+- ⚠️ Puede cargar recursos remotos de la plantilla; el PDF se genera **sin red**.
+- Cada `srcDoc` nuevo recarga el documento: el scroll dentro del iframe vuelve arriba.
+
+**API**
+- `/render`: mismo camino que el PDF (escape + saneado), sin Chromium y sin exigir obligatorios.
+- **Corte del cliente**: `req.signal` llega hasta `htmlToPdf`; se responde **499** (convención de
+  nginx «client closed request»: nadie lo lee, no es un fallo del servidor).
+- **Semáforo** (3 PDFs): en cola, abortar saca la petición de la cola; al terminar, el cupo se
+  **traspasa** al siguiente (sin bajar el contador, para que nadie se cuele). Como un
+  `asyncio.Semaphore` / `java.util.concurrent.Semaphore` hecho a mano.
+- ⚠️ **Trampa de `newPage`**: si el contexto se cierra mientras `context.newPage()` está en curso, esa
+  promesa **no termina nunca** y el cupo se perdería. Por eso `Promise.race([imprimir, abortado])`
+  y `context.close()` en `finally`.
+
+🔍 Pruébalo: DevTools -> Network. Escribe con pausas: un `render` por pausa; con red lenta
+(throttling) las viejas salen como *canceled*. React DevTools -> *Highlight updates*: al teclear solo
+parpadea `LivePreview`. Genera un PDF y pulsa «Cancelar».
+

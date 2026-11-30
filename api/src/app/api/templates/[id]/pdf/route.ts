@@ -10,7 +10,10 @@ export const runtime = "nodejs"; // Playwright necesita Node (no Edge)
 
 type Ctx = { params: Promise<{ id: string }> };
 
-/** POST /api/templates/{id}/pdf  { data } -> { filename, pdfBase64 } */
+/**
+ * POST /api/templates/{id}/pdf  { data } -> { filename, pdfBase64 }
+ * Si el cliente corta, se cancela la generación y se responde 499 (nadie lo lee: no es un error).
+ */
 export const POST = handler(async (req: Request, { params }: Ctx) => {
   const id = parseId((await params).id);
   const { data } = await body(req, RenderInput);
@@ -18,7 +21,13 @@ export const POST = handler(async (req: Request, { params }: Ctx) => {
   if (!t) throw new HttpError(404, "Plantilla no encontrada");
 
   const html = renderTemplate(t, data);
-  const pdf = await htmlToPdf(html);
+  let pdf: Buffer;
+  try {
+    pdf = await htmlToPdf(html, { signal: req.signal });
+  } catch (e) {
+    if (req.signal.aborted) return new Response(null, { status: 499 });
+    throw e;
+  }
   const filename = `${t.name.replace(/[^\p{L}\p{N}_-]+/gu, "_").slice(0, 80) || "documento"}.pdf`;
   return json({ filename, pdfBase64: pdf.toString("base64") });
 });

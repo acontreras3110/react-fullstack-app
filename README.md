@@ -5,7 +5,9 @@ formulario a partir de ella y, al rellenarlo, el servidor devuelve el **PDF** fi
 
 1. **Editar plantilla**: editor visual (como un Word) o de código, con comodines Handlebars.
 2. **Rellenar formulario**: se genera solo, con un campo por comodín y validación.
-3. **Generar PDF**: el servidor rellena la plantilla y Chromium (Playwright) la imprime en PDF.
+3. **Vista previa en vivo**: mientras escribes se ve el documento con tus datos.
+4. **Generar PDF**: el servidor rellena la plantilla y Chromium (Playwright) la imprime en PDF.
+   Se puede **cancelar** a medias.
 
 ## Cómo funciona (vista simple)
 
@@ -22,6 +24,7 @@ flowchart LR
   A -- "SQL" --> D
   U -- "2 · rellena el formulario" --> W
   W -- "datos" --> A
+  A -- "HTML (vista previa)" --> W
   A -- "HTML rellenado" --> P
   P -- "3 · PDF" --> A
   A -- "PDF en Base64" --> W
@@ -39,7 +42,7 @@ flowchart LR
 |---|---|
 | **React 19** + **TypeScript** | Interfaz por componentes, tipado estricto |
 | **Vite** | Servidor de desarrollo y build |
-| **TanStack Query** | Estado del servidor: caché, carga/error, guardar (`useQuery` / `useMutation`) |
+| **TanStack Query** | Estado del servidor: caché, carga/error, guardar, vista previa con cancelación (`useQuery` / `useMutation`) |
 | **React Hook Form** + **Zod** | Formulario dinámico y su validación (esquema generado en runtime) |
 | **CodeMirror** | Vista «Código» del editor |
 | **Handlebars** | Detectar comodines (AST) y la vista previa con marcadores |
@@ -98,12 +101,13 @@ react-fullstack-app/
 │   │   │   ├── openapi.json/           GET  especificación OpenAPI
 │   │   │   └── templates/              GET lista · POST crear
 │   │   │       └── [id]/               GET · PUT · DELETE
-│   │   │           └── pdf/            POST generar PDF
+│   │   │           ├── render/         POST vista previa (HTML)
+│   │   │           └── pdf/            POST generar PDF (cancelable)
 │   │   ├── db/                 schema.ts (tabla) + conexión
 │   │   ├── lib/                lógica sin HTTP:
 │   │   │   ├── template.ts     saneado + detectar comodines
 │   │   │   ├── render.ts       rellenar con Handlebars
-│   │   │   ├── pdf.ts          Playwright: navegador reutilizado, timeout, límite de 3
+│   │   │   ├── pdf.ts          Playwright: navegador reutilizado, timeout, límite de 3, cancelable
 │   │   │   ├── schemas.ts      esquemas Zod de entrada/salida
 │   │   │   ├── openapi.ts      documento OpenAPI
 │   │   │   └── http.ts, env.ts errores { detail } y configuración
@@ -118,7 +122,7 @@ react-fullstack-app/
         └── feature/            una carpeta por funcionalidad:
             ├── templates/      página, barra (abrir/guardar/borrar), api.ts, queries.ts
             ├── html-template/  editor: Diseño · Código · Vista previa, variables, importar
-            ├── fill/           formulario dinámico, listas, visor del PDF
+            ├── fill/           formulario dinámico, listas, vista previa en vivo, visor del PDF
             ├── template/       tipos compartidos
             └── health/         indicador de conexión con la API
 ```
@@ -161,13 +165,14 @@ cd web && npm run gen:api        # regenera src/api/schema.d.ts desde /api/opena
 | GET | `/api/templates/:id` | Obtener una plantilla |
 | PUT | `/api/templates/:id` | Reemplazar `{ name, html, variables }` |
 | DELETE | `/api/templates/:id` | Eliminar |
+| POST | `/api/templates/:id/render` | Vista previa `{ data }` → `{ html }` (no exige obligatorios) |
 | POST | `/api/templates/:id/pdf` | Generar PDF `{ data }` → `{ filename, pdfBase64 }` |
 | GET | `/api/openapi.json` | Especificación OpenAPI (contrato) |
 | GET | `/api/docs` | **Swagger UI**: leer y probar la API en el navegador |
 
 - Comodín = expresión Handlebars en el HTML: `{{cliente-nombre}}`, `{{#if x}}`, `{{#each coberturas}}`, `{{#ifEquals medio-pago 1}}`.
 - Variable: `{ key, label, required }` (`required` por defecto `true`). Errores: `{ detail }` (422 si la plantilla
-  es inválida o falta un dato obligatorio, 504 si el PDF tarda demasiado).
+  es inválida o falta un dato obligatorio, 504 si el PDF tarda demasiado, 499 si el cliente cancela).
 - Cada plantilla trae `dataMapping`: el molde de datos para rellenarla, calculado del HTML:
 
 ```json
@@ -176,6 +181,15 @@ cd web && npm run gen:api        # regenera src/api/schema.d.ts desde /api/opena
   "coberturas": [{ "codigo": "", "descripcion": "" }]
 }
 ```
+
+### Vista previa y cancelación
+
+- **Vista previa en vivo** (pestaña «Rellenar»): 400 ms después de dejar de escribir se pide `/render` y el
+  HTML se muestra en un `<iframe sandbox="">`. Las peticiones que quedan viejas se abortan.
+- **Cancelar PDF**: el botón aborta la petición; la API detecta el corte, deja de generar y responde `499`.
+- **Diferencia con el PDF:** el iframe de la vista previa **sí puede cargar recursos remotos** de la
+  plantilla (imágenes, fuentes, CSS), mientras que el PDF se genera **sin red**. Una imagen por URL se ve
+  en la vista previa y no en el PDF (usar `data:`). Además, la vista previa no pagina ni aplica `@media print`.
 
 ### OpenAPI y Swagger UI
 
@@ -196,14 +210,14 @@ Postman → **Import** → elegir el archivo. Variable `baseUrl` = `http://local
 |---|---|
 | 1 · Sistema | Health, OpenAPI |
 | 2 · Plantillas | Crear (guarda `templateId`), Listar, Obtener, Reemplazar (PUT, comprueba el saneado de `<script>`) |
-| 3 · PDF | Generar PDF (pestaña **Visualize** muestra el PDF) |
-| 4 · Errores | 422 falta dato, 422 Handlebars inválido, 422 variable sin definir, 404 |
+| 3 · Vista previa y PDF | Vista previa sin obligatorios, Generar PDF (pestaña **Visualize** muestra el PDF) |
+| 4 · Errores | 422 falta dato, 422 Handlebars inválido, 422 variable sin definir, 404, 404 en vista previa |
 | 5 · Limpieza | Eliminar y comprobar 404 |
 
 Cada petición trae **tests**. Ejecutarla entera (Runner de Postman o por consola):
 
 ```bash
-npx newman run postman/templates-api.postman_collection.json            # 13 peticiones, 25 asserts
+npx newman run postman/templates-api.postman_collection.json            # 15 peticiones, 30 asserts
 npx newman run postman/templates-api.postman_collection.json --env-var baseUrl=http://localhost:3000
 ```
 
@@ -228,6 +242,28 @@ npm run db:generate         # nueva migración tras cambiar src/db/schema.ts
 <details>
 <summary><strong>Diagramas detallados</strong> (flujos y componentes)</summary>
 
+### Qué pasa al escribir en el formulario (vista previa)
+
+```mermaid
+sequenceDiagram
+  actor U as Usuario
+  participant F as Formulario (React Hook Form)
+  participant L as LivePreview
+  participant Q as TanStack Query
+  participant A as API Next.js
+
+  U->>F: escribe
+  F-->>L: useWatch (valores)
+  L->>L: useDebouncedValue (400 ms)
+  L->>Q: nueva queryKey (id, updatedAt, datos)
+  Q->>A: POST /api/templates/:id/render (con signal)
+  opt sigue escribiendo antes de la respuesta
+    Q--xA: aborta la petición vieja
+  end
+  A-->>Q: { html }
+  Q-->>L: data -> iframe sandbox (mientras tanto, la anterior)
+```
+
 ### Qué pasa al pulsar «Generar PDF»
 
 ```mermaid
@@ -240,13 +276,19 @@ sequenceDiagram
 
   U->>F: Generar PDF
   F->>F: Zod valida (si falla: errores en los campos)
-  F->>Q: pdf.mutate({ id, data })
+  F->>Q: pdf.generate(id, data)
   Q->>A: POST /api/templates/:id/pdf
   A->>A: valida datos · Handlebars rellena · re-sanea
   A->>C: HTML (sin JS, sin red)
   C-->>A: bytes del PDF
   A-->>Q: { filename, pdfBase64 }
   Q-->>F: pdf.data -> PdfViewer (Blob URL + descarga)
+  opt «Cancelar»
+    U->>Q: controller.abort()
+    Q--xA: corta la conexión
+    A->>C: cierra el contexto (responde 499)
+    Q-->>F: «Generación cancelada»
+  end
 ```
 
 ### Qué pasa al pulsar «Guardar»
@@ -279,17 +321,18 @@ sequenceDiagram
 flowchart TB
   App --> Page["TemplateEditorPage<br/>useTemplate(id) · pestañas"]
   Page --> WS["✎ HtmlTemplateWorkspace<br/>estado del borrador: name, html"]
-  Page --> Fill["📝 FillTemplate<br/>useGeneratePdf()"]
+  Page --> Fill["📝 FillTemplate<br/>useGeneratePdf() · useTemplateForm()"]
   WS --> Bar["TemplateBar<br/>abrir · guardar · borrar"]
   WS --> Design["DesignEditor"]
   WS --> Code["CodeMirror"]
   WS --> Prev["DocumentPreview"]
   WS --> Vars["HtmlVariablePanel"]
   Fill --> Form["DynamicForm<br/>+ ListField"]
+  Fill --> Live["LivePreview<br/>useWatch · useTemplatePreview()"]
   Fill --> Viewer["PdfViewer"]
 ```
 
-- **Estado del servidor** (plantillas, PDF) → TanStack Query. **Borrador** → `useState`. Lo demás se **deriva**.
+- **Estado del servidor** (plantillas, vista previa, PDF) → TanStack Query. **Borrador** → `useState`. Lo demás se **deriva**.
 
 ### Modelo de datos
 

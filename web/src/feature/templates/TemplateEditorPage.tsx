@@ -79,7 +79,7 @@ export function TemplateEditorPage() {
       </div>
       {saved && (
         <div hidden={tab !== 'fill'}>
-          <FillTemplate key={saved.id} template={saved} />
+          <FillTemplate key={saved.id} template={saved} active={tab === 'fill'} />
         </div>
       )}
     </>

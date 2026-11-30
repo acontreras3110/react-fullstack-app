@@ -30,6 +30,19 @@ export const deleteTemplate = (id: number) => apiFetch<void>(`/api/templates/${i
 export type RenderInput = components['schemas']['RenderInput']
 export type PdfOut = components['schemas']['PdfOut']
 
+// 🔑 AbortSignal (paso 7): el "mando de cancelar" de una petición. Quien llama lo pasa y
+// aquí solo se reenvía hasta fetch (apiFetch hace `...init`, así que llega tal cual).
+// Al abortar, fetch corta la conexión y la promesa RECHAZA con un error "AbortError".
+// ❌ Ignorar la respuesta con un `if (cancelado) return`: la petición sigue gastando servidor.
+// ✅ signal: se corta de verdad (la API detecta el corte y deja de generar el PDF).
+
 /** El servidor rellena la plantilla GUARDADA con `data` y devuelve el PDF en Base64. */
-export const generatePdf = (id: number, data: RenderInput['data']) =>
-  apiFetch<PdfOut>(`/api/templates/${id}/pdf`, { method: 'POST', body: JSON.stringify({ data }) })
+export const generatePdf = (id: number, data: RenderInput['data'], signal?: AbortSignal) =>
+  apiFetch<PdfOut>(`/api/templates/${id}/pdf`, { method: 'POST', body: JSON.stringify({ data }), signal })
+
+// ---------- Paso 7: vista previa ----------
+export type RenderOut = components['schemas']['RenderOut']
+
+/** Como el PDF pero devuelve el HTML relleno: sin Chromium y sin exigir obligatorios. */
+export const renderTemplate = (id: number, data: RenderInput['data'], signal?: AbortSignal) =>
+  apiFetch<RenderOut>(`/api/templates/${id}/render`, { method: 'POST', body: JSON.stringify({ data }), signal })

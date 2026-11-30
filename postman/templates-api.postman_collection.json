@@ -238,8 +238,56 @@
       ]
     },
     {
-      "name": "3 · PDF",
+      "name": "3 · Vista previa y PDF",
       "item": [
+        {
+          "name": "Vista previa (sin obligatorios)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200 aunque falten obligatorios\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"html relleno y escapado\", () => pm.expect(r.html).to.include(\"Carta para Ana &lt;b&gt;\"));",
+                  "pm.test(\"sin comodines sueltos\", () => pm.expect(r.html).to.not.include(\"{{\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/templates/{{templateId}}/render",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "templates",
+                "{{templateId}}",
+                "render"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"cliente\": \"Ana <b>Pérez</b>\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Devuelve `{ html }` sin Chromium. No exige los obligatorios: los que faltan salen vacíos."
+          }
+        },
         {
           "name": "Generar PDF",
           "event": [
@@ -451,6 +499,52 @@
                 "999999"
               ]
             }
+          }
+        },
+        {
+          "name": "404 · Vista previa de plantilla inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"tiene detail\", () => pm.expect(pm.response.json()).to.have.property(\"detail\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/templates/999999/render",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "templates",
+                "999999",
+                "render"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "La plantilla no existe."
           }
         }
       ]

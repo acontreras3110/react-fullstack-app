@@ -11,6 +11,7 @@ const schemas = {
   ApiError: S.ApiError,
   RenderInput,
   PdfOut: S.PdfOut,
+  RenderOut: S.RenderOut,
 };
 type Name = keyof typeof schemas;
 
@@ -47,6 +48,14 @@ export function buildOpenApi() {
           responses: { "200": ok("TemplateOut"), "404": err, "422": err },
         },
         delete: { tags: ["templates"], summary: "Eliminar plantilla", responses: { "204": { description: "Sin contenido" }, "404": err } },
+      },
+      "/api/templates/{id}/render": {
+        parameters: [idParam],
+        post: {
+          tags: ["templates"], summary: "Vista previa: HTML con los datos (no exige los obligatorios)",
+          requestBody: { required: true, content: content("RenderInput") },
+          responses: { "200": ok("RenderOut"), "400": err, "404": err, "422": err },
+        },
       },
       "/api/templates/{id}/pdf": {
         parameters: [idParam],

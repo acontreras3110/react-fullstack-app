@@ -39,4 +39,6 @@ export const TemplateList = z.object({ items: z.array(TemplateSummary) });
 
 export const PdfOut = z.object({ filename: z.string(), pdfBase64: z.string() });
 
+export const RenderOut = z.object({ html: z.string() });
+
 export const ApiError = z.object({ detail: z.string() });

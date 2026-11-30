@@ -34,7 +34,7 @@ Proyecto de práctica para aplicar lo aprendido en `todo-react` (soy backend: Py
 - [x] Paso 4: guardar/cargar plantillas (useQuery/useMutation, cambios sin guardar, saneado quirúrgico)
 - [x] Paso 5: formulario dinámico (React Hook Form + Zod generado en runtime, listas con useFieldArray)
 - [x] Paso 6: render seguro + Playwright -> PDF Base64 + visor (POST /api/templates/{id}/pdf)
-- [ ] Paso 7: extras (preview en vivo, cancelación, descarga)
+- [x] Paso 7: extras (preview en vivo, cancelación, descarga)
 
 # Reglas de trabajo
 - Español, conciso, sin introducciones ni conclusiones.
