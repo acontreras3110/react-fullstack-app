@@ -1,108 +1,107 @@
 # React Fullstack App
 
-Monorepo de práctica: **generador de documentos**. Editor de plantillas HTML con comodines Handlebars
-`{{variable}}`, formulario dinámico (próximo) y generación de PDF con Playwright (próximo).
+**Generador de documentos.** Diseñas una plantilla HTML con comodines (`{{cliente}}`), la app crea un
+formulario a partir de ella y, al rellenarlo, el servidor devuelve el **PDF** final.
 
-| Carpeta | Stack |
-|---|---|
-| `web/` | Vite + React 19 + TypeScript + TanStack Query + CodeMirror + Handlebars |
-| `api/` | Next.js (route handlers) + TypeScript + Drizzle + Zod, dockerizada (Postgres en compose) |
+1. **Editar plantilla**: editor visual (como un Word) o de código, con comodines Handlebars.
+2. **Rellenar formulario**: se genera solo, con un campo por comodín y validación.
+3. **Generar PDF**: el servidor rellena la plantilla y Chromium (Playwright) la imprime en PDF.
 
-## Arquitectura
+## Cómo funciona (vista simple)
 
 ```mermaid
 flowchart LR
-  subgraph Browser["Navegador · web/ (Vite :5173)"]
-    direction TB
-    UI["Editor de plantillas<br/>Diseño · Código · Vista previa"]
-    RQ["TanStack Query<br/>caché del servidor"]
-    CLIENT["apiFetch<br/>src/api/client.ts"]
-    UI -- "useTemplates / useTemplate<br/>useSaveTemplate / useDeleteTemplate" --> RQ
-    RQ --> CLIENT
-  end
+  U(["👤 Usuario"])
+  W["🖥️ web/<br/>React · navegador"]
+  A["⚙️ api/<br/>Next.js · servidor"]
+  D[("🗄️ Postgres<br/>plantillas")]
+  P["🖨️ Playwright<br/>HTML → PDF"]
 
-  subgraph API["API · api/ (Next.js :3010 dev · :3000 docker)"]
-    direction TB
-    ROUTES["Route handlers<br/>/api/templates"]
-    ZOD["Zod<br/>valida el JSON"]
-    PREP["prepareTemplate<br/>saneado + AST Handlebars"]
-    ORM["Drizzle ORM"]
-    ROUTES --> ZOD --> PREP --> ORM
-  end
-
-  subgraph Docker["Docker"]
-    DB[("Postgres<br/>tabla templates<br/>volumen pgdata")]
-  end
-
-  CLIENT -- "HTTP JSON + CORS" --> ROUTES
-  ORM -- "SQL" --> DB
+  U -- "1 · diseña la plantilla" --> W
+  W -- "guardar" --> A
+  A -- "SQL" --> D
+  U -- "2 · rellena el formulario" --> W
+  W -- "datos" --> A
+  A -- "HTML rellenado" --> P
+  P -- "3 · PDF" --> A
+  A -- "PDF en Base64" --> W
 ```
 
-### Qué pasa al pulsar «Guardar»
+- El **front** (`web/`) solo muestra y recoge datos; nunca genera el PDF.
+- La **API** (`api/`) es quien valida, sanea el HTML, guarda y genera el PDF.
+- **Postgres** guarda las plantillas; corre en Docker.
 
-```mermaid
-sequenceDiagram
-  actor U as Usuario
-  participant W as Workspace (React)
-  participant Q as TanStack Query
-  participant A as API Next.js
-  participant P as Postgres
+## Tecnologías
 
-  U->>W: clic en Guardar
-  W->>W: analyzeTemplate(html actual)<br/>arma { name, html, variables }
-  W->>Q: save.mutate({ id, input })
-  Q->>A: PUT /api/templates/:id (POST si es nueva)
-  A->>A: Zod valida · quita script/on*/link<br/>detecta {{variables}} con el AST
-  alt plantilla inválida o variable sin definir
-    A-->>Q: 422 { detail }
-    Q-->>W: save.error -> se muestra en la barra
-  else ok
-    A->>P: UPDATE templates SET ...
-    P-->>A: fila guardada
-    A-->>Q: 200 plantilla guardada
-    Q->>Q: setQueryData(detalle) + invalidar lista
-    Q-->>W: onSuccess(resultado)
-    W->>W: saved = resultado -> «✓ Guardado»<br/>setHtml(now => ...) sin pisar lo escrito
-  end
+### Front (`web/`)
+
+| Tecnología | Para qué se usa |
+|---|---|
+| **React 19** + **TypeScript** | Interfaz por componentes, tipado estricto |
+| **Vite** | Servidor de desarrollo y build |
+| **TanStack Query** | Estado del servidor: caché, carga/error, guardar (`useQuery` / `useMutation`) |
+| **React Hook Form** + **Zod** | Formulario dinámico y su validación (esquema generado en runtime) |
+| **CodeMirror** | Vista «Código» del editor |
+| **Handlebars** | Detectar comodines (AST) y la vista previa con marcadores |
+| **openapi-typescript** | Tipos de la API generados desde `/api/openapi.json` |
+| **oxlint** | Linter |
+
+### API (`api/`)
+
+| Tecnología | Para qué se usa |
+|---|---|
+| **Next.js 16** (route handlers) | Endpoints HTTP `/api/...` |
+| **Zod** | Validar el JSON que entra |
+| **Drizzle ORM** + **Postgres 17** | Tabla `templates` y migraciones |
+| **Handlebars** | Rellenar la plantilla con los datos (escapa el HTML) |
+| **htmlparser2** | Saneado «quirúrgico»: quita `script`, `on*`… y deja el resto intacto |
+| **Playwright** (Chromium) | Convertir el HTML rellenado en PDF, sin JS ni red |
+| **Vitest** + **PGlite** | Tests con un Postgres en memoria (sin Docker) |
+| **Docker** + **Compose** | `db` → `migrate` → `api` |
+
+## Estructura de carpetas
+
+```text
+react-fullstack-app/
+├── docker-compose.yml          db (Postgres) + migrate + api
+├── CLAUDE.md                   plan por pasos y decisiones de diseño
+│
+├── api/                        ── SERVIDOR (Next.js) ──
+│   ├── Dockerfile              imagen con Chromium (Playwright)
+│   ├── drizzle/                migraciones SQL generadas
+│   ├── src/
+│   │   ├── app/api/            un archivo route.ts por endpoint
+│   │   │   ├── health/                 GET  estado
+│   │   │   ├── openapi.json/           GET  especificación OpenAPI
+│   │   │   └── templates/              GET lista · POST crear
+│   │   │       └── [id]/               GET · PUT · DELETE
+│   │   │           └── pdf/            POST generar PDF
+│   │   ├── db/                 schema.ts (tabla) + conexión
+│   │   ├── lib/                lógica sin HTTP:
+│   │   │   ├── template.ts     saneado + detectar comodines
+│   │   │   ├── render.ts       rellenar con Handlebars
+│   │   │   ├── pdf.ts          Playwright: navegador reutilizado, timeout, límite de 3
+│   │   │   ├── schemas.ts      esquemas Zod de entrada/salida
+│   │   │   ├── openapi.ts      documento OpenAPI
+│   │   │   └── http.ts, env.ts errores { detail } y configuración
+│   │   └── proxy.ts            CORS para el front
+│   └── tests/                  Vitest (incluye un PDF real)
+│
+└── web/                        ── FRONT (Vite + React) ──
+    ├── NOTAS.md                apuntes de cada paso (conceptos de React)
+    └── src/
+        ├── main.tsx, App.tsx   arranque y QueryClient
+        ├── api/                client.ts (fetch + errores) y schema.d.ts (tipos generados)
+        └── feature/            una carpeta por funcionalidad:
+            ├── templates/      página, barra (abrir/guardar/borrar), api.ts, queries.ts
+            ├── html-template/  editor: Diseño · Código · Vista previa, variables, importar
+            ├── fill/           formulario dinámico, listas, visor del PDF
+            ├── template/       tipos compartidos
+            └── health/         indicador de conexión con la API
 ```
 
-### Componentes y estado del front
-
-```mermaid
-flowchart TB
-  App["App<br/>cabecera + ApiStatus"]
-  Page["TemplateEditorPage<br/>estado: session {id, n}<br/>useTemplate(id)"]
-  WS["HtmlTemplateWorkspace<br/>key = id + n (reinicia al abrir otra)<br/>estado: name, html, requiredByKey, saved, view"]
-  Bar["TemplateBar<br/>useTemplates() lista"]
-  Panel["HtmlVariablePanel<br/>variables DERIVADAS del html"]
-  Design["DesignEditor<br/>iframe editable (no controlado)"]
-  Code["CodeMirror<br/>vista Código"]
-  Prev["DocumentPreview<br/>vista previa"]
-
-  App --> Page --> WS
-  WS -- "props: name, isDirty, onSave, onOpen" --> Bar
-  WS -- "props: variables, onInsert" --> Panel
-  WS -- "html / onChange" --> Design
-  WS -- "html / onChange" --> Code
-  WS -- "html renderizado" --> Prev
-```
-
-- **Fuente de verdad única**: `html` en el workspace; variables, vista previa y «sin guardar» son **derivados**.
-- **Estado del servidor** (plantillas) en la caché de TanStack Query; **estado del borrador** en `useState`.
-
-### Modelo de datos
-
-```mermaid
-erDiagram
-  TEMPLATES {
-    integer id PK
-    varchar name "max 150"
-    text html "documento completo saneado"
-    jsonb variables "key, label, required"
-    timestamptz created_at
-    timestamptz updated_at
-  }
-```
+**Regla de organización:** por *funcionalidad*, no por tipo de archivo. Dentro de cada feature:
+`api.ts` = llamadas HTTP puras, `queries.ts` = hooks de TanStack Query, `*.tsx` = componentes.
 
 ## Arrancar
 
@@ -139,27 +138,29 @@ cd web && npm run gen:api        # regenera src/api/schema.d.ts desde /api/opena
 | GET | `/api/templates/:id` | Obtener una plantilla |
 | PUT | `/api/templates/:id` | Reemplazar `{ name, html, variables }` |
 | DELETE | `/api/templates/:id` | Eliminar |
-| POST | `/api/templates/:id/pdf` | Generar PDF `{ data }` -> `{ filename, pdfBase64 }` (Playwright) |
+| POST | `/api/templates/:id/pdf` | Generar PDF `{ data }` → `{ filename, pdfBase64 }` |
 | GET | `/api/openapi.json` | Especificación OpenAPI |
 
-- Comodín = expresión Handlebars en el HTML: `{{cliente-nombre}}`, `{{#if x}}`, `{{#each coberturas}}`.
-- Variable: `{ key, label, required }` (`required` por defecto `true`). Claves tal cual: letras, números, `_` y `-`.
-- Saneado **quirúrgico** al guardar: se quitan solo `script`, `iframe`, `link`, `meta http-equiv`, atributos `on*`
-  y URLs `javascript:`; el resto del documento (`<style>`, clases, imágenes `data:`) queda byte a byte.
-- Variables detectadas con el AST de Handlebars: solo se guardan las usadas; una sin definir o una plantilla
-  inválida da 422. Errores: `{ detail }`.
-- Cada plantilla (listado y detalle) trae `dataMapping`: el molde de datos para rellenarla, **calculado del HTML**
-  (no se guarda, nunca se desfasa). Valores con `""`, listas con un elemento de ejemplo, `a.b` anidado:
+- Comodín = expresión Handlebars en el HTML: `{{cliente-nombre}}`, `{{#if x}}`, `{{#each coberturas}}`, `{{#ifEquals medio-pago 1}}`.
+- Variable: `{ key, label, required }` (`required` por defecto `true`). Errores: `{ detail }` (422 si la plantilla
+  es inválida o falta un dato obligatorio, 504 si el PDF tarda demasiado).
+- Cada plantilla trae `dataMapping`: el molde de datos para rellenarla, calculado del HTML:
 
 ```json
 "dataMapping": {
   "asegurado": "",
-  "tipo-poliza": "",
-  "coberturas": [{ "codigo": "", "descripcion": "", "monto-asegurado": "", "porcentaje-prima": "" }]
+  "coberturas": [{ "codigo": "", "descripcion": "" }]
 }
 ```
 
-## Desarrollo de la API
+### Seguridad del PDF (por capas)
+
+1. **Zod** valida los datos.
+2. **Handlebars** escapa los valores (`<script>` sale como texto).
+3. El HTML rellenado se **vuelve a sanear**.
+4. **Chromium** imprime **sin JavaScript y sin red**.
+
+## Tests de la API
 
 ```bash
 cd api
@@ -167,3 +168,87 @@ npm install
 npm test                    # Vitest + PGlite (Postgres en memoria, sin Docker)
 npm run db:generate         # nueva migración tras cambiar src/db/schema.ts
 ```
+
+---
+
+<details>
+<summary><strong>Diagramas detallados</strong> (flujos y componentes)</summary>
+
+### Qué pasa al pulsar «Generar PDF»
+
+```mermaid
+sequenceDiagram
+  actor U as Usuario
+  participant F as Formulario (React Hook Form)
+  participant Q as TanStack Query
+  participant A as API Next.js
+  participant C as Chromium (Playwright)
+
+  U->>F: Generar PDF
+  F->>F: Zod valida (si falla: errores en los campos)
+  F->>Q: pdf.mutate({ id, data })
+  Q->>A: POST /api/templates/:id/pdf
+  A->>A: valida datos · Handlebars rellena · re-sanea
+  A->>C: HTML (sin JS, sin red)
+  C-->>A: bytes del PDF
+  A-->>Q: { filename, pdfBase64 }
+  Q-->>F: pdf.data -> PdfViewer (Blob URL + descarga)
+```
+
+### Qué pasa al pulsar «Guardar»
+
+```mermaid
+sequenceDiagram
+  actor U as Usuario
+  participant W as Workspace (React)
+  participant Q as TanStack Query
+  participant A as API Next.js
+  participant P as Postgres
+
+  U->>W: clic en Guardar
+  W->>Q: save.mutate({ id, input })
+  Q->>A: PUT /api/templates/:id (POST si es nueva)
+  A->>A: Zod valida · sanea · detecta {{variables}}
+  alt plantilla inválida
+    A-->>Q: 422 { detail } -> error en la barra
+  else ok
+    A->>P: UPDATE templates
+    A-->>Q: 200 plantilla guardada
+    Q->>Q: setQueryData(detalle) + invalidar lista
+    Q-->>W: «✓ Guardado»
+  end
+```
+
+### Componentes del front
+
+```mermaid
+flowchart TB
+  App --> Page["TemplateEditorPage<br/>useTemplate(id) · pestañas"]
+  Page --> WS["✎ HtmlTemplateWorkspace<br/>estado del borrador: name, html"]
+  Page --> Fill["📝 FillTemplate<br/>useGeneratePdf()"]
+  WS --> Bar["TemplateBar<br/>abrir · guardar · borrar"]
+  WS --> Design["DesignEditor"]
+  WS --> Code["CodeMirror"]
+  WS --> Prev["DocumentPreview"]
+  WS --> Vars["HtmlVariablePanel"]
+  Fill --> Form["DynamicForm<br/>+ ListField"]
+  Fill --> Viewer["PdfViewer"]
+```
+
+- **Estado del servidor** (plantillas, PDF) → TanStack Query. **Borrador** → `useState`. Lo demás se **deriva**.
+
+### Modelo de datos
+
+```mermaid
+erDiagram
+  TEMPLATES {
+    integer id PK
+    varchar name "max 150"
+    text html "documento completo saneado"
+    jsonb variables "key, label, required"
+    timestamptz created_at
+    timestamptz updated_at
+  }
+```
+
+</details>
