@@ -43,3 +43,5 @@ Proyecto de práctica para aplicar lo aprendido en `todo-react` (soy backend: Py
 - TypeScript estricto. Datos remotos con TanStack Query, no `fetch` crudo en `useEffect`.
 - Prioridad: manejo de state, props y coordinación de procesos async (reactivo).
 - Commits pequeños por paso, mensajes en español.
+- Con cada cambio importante (funcionalidad, endpoint, tecnología, estructura, arranque o decisión de
+  diseño), actualizar `README.md` en el mismo commit, sin que lo pida.
