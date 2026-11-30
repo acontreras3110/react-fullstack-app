@@ -59,6 +59,27 @@ flowchart LR
 | **Vitest** + **PGlite** | Tests con un Postgres en memoria (sin Docker) |
 | **Docker** + **Compose** | `db` → `migrate` → `api` |
 
+## El editor de plantillas (y por qué no TipTap)
+
+**No se usa TipTap.** Se usó en el paso 2 y se retiró en el paso 3e (con sus dependencias).
+
+- **Problema:** TipTap es un editor de *texto enriquecido*: **normaliza** el HTML a su propio esquema.
+  Con plantillas reales (cientos de líneas de CSS, tablas, clases, `{{#each}}` dentro de `<tbody>`)
+  cambiaba el diseño o descartaba partes al importar. Una plantilla de documento debe salir **idéntica**.
+- **Solución:** editar el **documento real** en lugar de un modelo intermedio. Tres vistas sobre el
+  **mismo** estado `html` (una sola fuente de verdad, en `HtmlTemplateWorkspace`):
+
+| Vista | Archivo / librería | Cómo funciona |
+|---|---|---|
+| **Diseño** | `DesignEditor.tsx` | `iframe` con el HTML real que se vuelve **editable** (`body.contentEditable` + `execCommand` para la toolbar): se escribe encima como en Word. Editor **no controlado**: carga una vez y avisa los cambios al padre (con debounce). |
+| **Código** | CodeMirror (`@uiw/react-codemirror`) | El HTML en crudo con resaltado. |
+| **Vista previa** | `DocumentPreview.tsx` + `preview.ts` (Handlebars) | La plantilla con cada `{{comodín}}` como **marcador** resaltado. |
+
+- **`designDoc.ts`**: el parser HTML del navegador saca el texto `{{#each}}` fuera de una `<table>`
+  («foster parenting»). Antes de cargar en el iframe se protegen los comodines y al salir se restauran.
+- **`analyze.ts`**: detecta las variables con el **AST de Handlebars** (no con regex), igual que la API.
+- Detalle paso a paso: [`web/NOTAS.md`](web/NOTAS.md) (pasos 2, 3 y 3e).
+
 ## Estructura de carpetas
 
 ```text
