@@ -40,7 +40,8 @@ export function renderTemplate(
 ): string {
   const missing = requireAll ? template.variables.filter((v) => v.required && isEmpty(data[v.key])) : [];
   if (missing.length) {
-    throw new HttpError(422, `Faltan datos obligatorios: ${missing.map((v) => v.label).join(", ")}`);
+    const labels = missing.map((v) => v.label).join(", ");
+    throw new HttpError(422, `Faltan datos obligatorios: ${labels}`, `faltan_obligatorios:${missing.length}`);
   }
 
   // Solo las claves de la plantilla (lo demás que llegue se ignora).
@@ -52,7 +53,9 @@ export function renderTemplate(
     output = hb.compile(template.html)(context);
   } catch (e) {
     // Helper desconocido ({{#formatoFecha}}), etc.
-    throw new HttpError(422, `No se pudo renderizar: ${e instanceof Error ? e.message : String(e)}`);
+    // El mensaje de Handlebars cita trozos de la plantilla: al cliente sí, al log no.
+    const detail = e instanceof Error ? e.message : String(e);
+    throw new HttpError(422, `No se pudo renderizar: ${detail}`, "render_fallido");
   }
   return sanitizeTemplateHtml(output);
 }

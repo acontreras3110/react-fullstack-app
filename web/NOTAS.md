@@ -356,3 +356,25 @@ parpadea `LivePreview`. Genera un PDF y pulsa «Cancelar».
   de `useFieldArray`) y la vista previa se actualiza sola por `useWatch`. «Limpiar» sigue vaciando.
   ❌ `setValue` campo por campo.
 - Probado con «Condiciones endoso»: 51 inputs llenos, vista previa actualizada, PDF generado sin errores.
+
+
+## Extra · Logger y código de error ✅
+
+Código: `lib/logger.ts`, `api/client.ts`.
+
+- **Un solo punto**: todo pasa por `apiFetch`, así que ahí se registra (fallida, cancelada, API caída).
+  ❌ `useEffect` que mire `query.error` en cada componente: duplicados y olvidos. Registrar no es sincronizar
+  la UI con nada.
+- **Registrar y relanzar** (`throw error`): la promesa sigue rechazando y TanStack Query no se entera del log.
+  ❌ Capturar y devolver `null`: la query lo daría por bueno (`isSuccess`).
+- **Código en el mensaje**: `ApiError` añade «(código a1b2c3)» al construirlo; ningún componente cambió,
+  todos pintan ya `error.message`.
+- **CORS**: JS solo puede leer `X-Request-Id` porque la API envía `Access-Control-Expose-Headers`.
+- **Tipos**: `Fields` solo admite primitivos; no se puede volcar `data` por descuido.
+
+🔍 Predice y prueba (DevTools → Console):
+1. Escribe en «Rellenar» y pulsa «Cancelar» durante un PDF: ¿qué nivel sale? ¿Hay algo en rojo en la UI?
+2. Para la API y recarga: ¿cuántas líneas «API no disponible» aparecen por cada query? (pista: reintentos de
+   TanStack Query: 1 + 3).
+3. Genera un PDF sin un obligatorio saltándote la validación (desde Swagger): busca el `X-Request-Id` de la
+   respuesta en la terminal de la API.

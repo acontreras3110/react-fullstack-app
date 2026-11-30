@@ -2,6 +2,7 @@ import Handlebars from "handlebars";
 import { Parser } from "htmlparser2";
 import type { TemplateVariable } from "@/db/schema";
 import { HttpError } from "./http";
+import { log } from "./logger";
 
 /**
  * Saneado QUIRÚRGICO de un documento HTML completo (doctype, <style>, clases, Handlebars).
@@ -31,8 +32,13 @@ const escapeAttr = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;
 
 type Cut = { start: number; end: number; replacement: string };
 
-export function sanitizeTemplateHtml(html: string): string {
+export const sanitizeTemplateHtml = (html: string): string => sanitizeWithStats(html).html;
+
+/** Igual, contando lo quitado (para el log al guardar). `tags` solo lleva nombres de la lista negra. */
+export function sanitizeWithStats(html: string) {
   const cuts: Cut[] = [];
+  const tags: string[] = [];
+  let attributes = 0;
   // Elemento que se está cortando entero (p. ej. <script>...</script>). Se anota el tipo
   // explícito: TS no "ve" que los callbacks lo modifican y lo estrecharía a `null`.
   let dropping = null as { name: string; start: number; depth: number } | null;
@@ -48,12 +54,14 @@ export function sanitizeTemplateHtml(html: string): string {
         }
         const isMetaRedirect = name === "meta" && "http-equiv" in attribs;
         if (DROP_ELEMENTS.has(name) || isMetaRedirect) {
+          tags.push(name);
           if (VOID_ELEMENTS.has(name)) cuts.push({ start, end, replacement: "" });
           else dropping = { name, start, depth: 1 };
           return;
         }
         const entries = Object.entries(attribs);
         if (entries.some(([n, v]) => isBadAttribute(n, v))) {
+          attributes += entries.filter(([n, v]) => isBadAttribute(n, v)).length;
           // Solo ESTA etiqueta se reescribe (sin los atributos peligrosos).
           const kept = entries
             .filter(([n, v]) => !isBadAttribute(n, v))
@@ -83,7 +91,7 @@ export function sanitizeTemplateHtml(html: string): string {
   for (const c of cuts.sort((a, b) => b.start - a.start)) {
     out = out.slice(0, c.start) + c.replacement + out.slice(c.end + 1);
   }
-  return out;
+  return { html: out, elements: tags.length, tags: [...new Set(tags)], attributes };
 }
 
 /**
@@ -98,7 +106,8 @@ export function analyzeVariables(html: string): Map<string, string[] | null> {
   try {
     program = Handlebars.parse(html);
   } catch (e) {
-    throw new HttpError(422, `Plantilla Handlebars inválida: ${e instanceof Error ? e.message : String(e)}`);
+    const detail = e instanceof Error ? e.message : String(e);
+    throw new HttpError(422, `Plantilla Handlebars inválida: ${detail}`, "handlebars_invalido");
   }
   const found = new Map<string, string[] | null>();
 
@@ -195,14 +204,21 @@ export const withDataMapping = <T extends { html: string }>(t: T) => ({ ...t, da
 export function prepareTemplate(rawHtml: string, definitions: TemplateVariable[]) {
   const seen = new Set<string>();
   for (const d of definitions) {
-    if (seen.has(d.key)) throw new HttpError(422, `Variable duplicada: ${d.key}`);
+    if (seen.has(d.key)) throw new HttpError(422, `Variable duplicada: ${d.key}`, "variable_duplicada");
     seen.add(d.key);
   }
 
-  const html = sanitizeTemplateHtml(rawHtml);
+  const { html, elements, tags, attributes } = sanitizeWithStats(rawHtml);
+  if (elements || attributes) {
+    log.warn("template.sanitize", "Saneado: contenido peligroso quitado al guardar", {
+      elementos: elements,
+      atributos: attributes,
+      etiquetas: tags.join(",") || undefined,
+    });
+  }
   const used = extractVariableKeys(html);
   const missing = used.filter((k) => !seen.has(k));
-  if (missing.length) throw new HttpError(422, `Variables sin definir: ${missing.join(", ")}`);
+  if (missing.length) throw new HttpError(422, `Variables sin definir: ${missing.join(", ")}`, `variables_sin_definir:${missing.length}`);
 
   const usedSet = new Set(used);
   return { html, variables: definitions.filter((d) => usedSet.has(d.key)) };

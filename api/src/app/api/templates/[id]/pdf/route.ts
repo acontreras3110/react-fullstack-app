@@ -18,12 +18,12 @@ export const POST = handler(async (req: Request, { params }: Ctx) => {
   const id = parseId((await params).id);
   const { data } = await body(req, RenderInput);
   const t = await db.query.templates.findFirst({ where: eq(templates.id, id) });
-  if (!t) throw new HttpError(404, "Plantilla no encontrada");
+  if (!t) throw new HttpError(404, "Plantilla no encontrada", "plantilla_no_encontrada");
 
   const html = renderTemplate(t, data);
   let pdf: Buffer;
   try {
-    pdf = await htmlToPdf(html, { signal: req.signal });
+    pdf = await htmlToPdf(html, { signal: req.signal, templateId: id });
   } catch (e) {
     if (req.signal.aborted) return new Response(null, { status: 499 });
     throw e;

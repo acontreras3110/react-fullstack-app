@@ -41,4 +41,11 @@ export const PdfOut = z.object({ filename: z.string(), pdfBase64: z.string() });
 
 export const RenderOut = z.object({ html: z.string() });
 
+export const HealthOut = z.object({
+  status: z.enum(["ok", "error"]),
+  db: z.enum(["ok", "error"]),
+  chromium: z.enum(["sin_arrancar", "arrancando", "conectado", "desconectado", "error"]),
+  detail: z.string().optional(),
+});
+
 export const ApiError = z.object({ detail: z.string() });

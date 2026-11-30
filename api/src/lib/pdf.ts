@@ -1,5 +1,6 @@
 import { chromium, type Browser, type BrowserContext } from "playwright";
 import { HttpError } from "./http";
+import { log, outsideRequest } from "./logger";
 
 /**
  * HTML -> PDF con Chromium (Playwright).
@@ -12,16 +13,37 @@ import { HttpError } from "./http";
  * - Cancelable con un AbortSignal (el cliente cortó): en cola no llega a empezar; generando,
  *   se abandona y se cierra el contexto. En ambos casos la promesa rechaza con `signal.reason`.
  */
-const g = globalThis as unknown as { browser?: Promise<Browser> };
+type ChromiumStatus = "sin_arrancar" | "arrancando" | "conectado" | "desconectado" | "error";
+const g = globalThis as unknown as { browser?: Promise<Browser>; chromiumStatus?: ChromiumStatus };
+
+/** Estado para /api/health: solo mira, nunca arranca el navegador. */
+export const chromiumStatus = (): ChromiumStatus => g.chromiumStatus ?? "sin_arrancar";
 
 function getBrowser(): Promise<Browser> {
   if (!g.browser) {
     // Guardamos la PROMESA (no el Browser): si llegan 5 peticiones a la vez mientras
     // arranca, todas esperan al mismo arranque en vez de lanzar 5 navegadores.
+    const start = Date.now();
+    log.info("pdf.getBrowser", "Arrancando Chromium");
+    g.chromiumStatus = "arrancando";
     g.browser = chromium.launch({ args: ["--disable-dev-shm-usage"] });
     g.browser.then(
-      (b) => b.on("disconnected", () => (g.browser = undefined)), // se cayó -> relanzar la próxima vez
-      () => (g.browser = undefined), // no arrancó -> reintentar la próxima vez
+      (b) => {
+        g.chromiumStatus = "conectado";
+        log.info("pdf.getBrowser", "Chromium listo", { version: b.version(), ms: Date.now() - start });
+        b.on("disconnected", () => {
+          g.browser = undefined; // se cayó -> relanzar la próxima vez
+          g.chromiumStatus = "desconectado";
+          outsideRequest(() => log.error("pdf.getBrowser", "Chromium desconectado o caído"));
+        });
+      },
+      (err: unknown) => {
+        g.browser = undefined; // no arrancó -> reintentar la próxima vez
+        g.chromiumStatus = "error";
+        // Excepción a "sin mensajes": al arrancar no hay datos del usuario y la 1ª línea es la causa.
+        const detalle = err instanceof Error ? err.message.split("\n")[0] : undefined;
+        log.error("pdf.getBrowser", "Chromium no arrancó", { ms: Date.now() - start, detalle, err });
+      },
     );
   }
   return g.browser;
@@ -49,13 +71,18 @@ function waitTurn(signal?: AbortSignal): Promise<void> {
   });
 }
 
-async function withSlot<T>(fn: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+async function withSlot<T>(fn: (queueMs: number) => Promise<T>, signal?: AbortSignal): Promise<T> {
   signal?.throwIfAborted();
-  if (running >= MAX_CONCURRENT) await waitTurn(signal);
-  else running++;
+  let queueMs = 0;
+  if (running >= MAX_CONCURRENT) {
+    const start = Date.now();
+    log.info("pdf.queue", "PDF en cola", { posicion: queue.length + 1, enCurso: running });
+    await waitTurn(signal);
+    queueMs = Date.now() - start;
+  } else running++;
   try {
     signal?.throwIfAborted(); // abortado justo después de recibir el turno
-    return await fn();
+    return await fn(queueMs);
   } finally {
     // El cupo pasa DIRECTO al siguiente (running no baja): así una petición recién llegada
     // no puede colarse entre que se libera y el que esperaba se reanuda.
@@ -73,11 +100,9 @@ async function printPage(context: BrowserContext, html: string, timeoutMs: numbe
   return page.pdf({ format: "Letter", printBackground: true, preferCSSPageSize: true });
 }
 
-export function htmlToPdf(
-  html: string,
-  { signal, timeoutMs = 20_000 }: { signal?: AbortSignal; timeoutMs?: number } = {},
-): Promise<Buffer> {
-  return withSlot(async () => {
+function generate(html: string, timeoutMs: number, signal: AbortSignal | undefined, onStart: (queueMs: number) => void) {
+  return withSlot(async (queueMs) => {
+    onStart(queueMs);
     const browser = await getBrowser();
     signal?.throwIfAborted();
     const context = await browser.newContext({ javaScriptEnabled: false });
@@ -95,11 +120,39 @@ export function htmlToPdf(
       return await Promise.race([printPage(context, html, timeoutMs), aborted]);
     } catch (e) {
       signal?.throwIfAborted(); // si falló estando abortado, es cancelación y no error
-      if (e instanceof Error && e.name === "TimeoutError") throw new HttpError(504, "El PDF tardó demasiado");
+      if (e instanceof Error && e.name === "TimeoutError") throw new HttpError(504, "El PDF tardó demasiado", "pdf_timeout");
       throw e;
     } finally {
       signal?.removeEventListener("abort", onAbort);
       await context.close();
     }
   }, signal);
+}
+
+type PdfOptions = { signal?: AbortSignal; timeoutMs?: number; templateId?: number };
+
+/** `generate` + registro del resultado. `templateId` solo sirve para el log. */
+export async function htmlToPdf(
+  html: string,
+  { signal, timeoutMs = 20_000, templateId }: PdfOptions = {},
+): Promise<Buffer> {
+  const start = Date.now();
+  let esperaMs: number | undefined; // undefined = no llegó a salir de la cola
+  try {
+    const pdf = await generate(html, timeoutMs, signal, (ms) => (esperaMs = ms));
+    log.info("pdf.htmlToPdf", "PDF generado", { templateId, ms: Date.now() - start, esperaMs, bytes: pdf.length });
+    return pdf;
+  } catch (err) {
+    const fields = { templateId, ms: Date.now() - start };
+    if (signal?.aborted) {
+      const fase = esperaMs === undefined ? "cola" : "generando";
+      log.info("pdf.htmlToPdf", "PDF cancelado por el cliente", { ...fields, fase });
+    } else if (err instanceof HttpError && err.status === 504) {
+      log.error("pdf.htmlToPdf", "Timeout generando PDF", fields);
+    } else {
+      // WARN y sin pila: la registra el handler junto con el 500.
+      log.warn("pdf.htmlToPdf", "Fallo generando PDF", { ...fields, err });
+    }
+    throw err;
+  }
 }

@@ -24,7 +24,7 @@ services:
   api:
     build: { context: ./api, target: runner }
     ports: ["${API_PORT:-3000}:3000"]
-    env_file: [{ path: ./api/.env, required: false }]
+    env_file: [{ path: ./api/.env, required: false }] # aquí van LOG_LEVEL / LOG_FILE (ver README)
     environment:
       DATABASE_URL: postgres://app:app@db:5432/app
     depends_on:

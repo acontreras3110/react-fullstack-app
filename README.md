@@ -111,7 +111,10 @@ react-fullstack-app/
 │   │   │   ├── pdf.ts          Playwright: navegador reutilizado, timeout, límite de 3, cancelable
 │   │   │   ├── schemas.ts      esquemas Zod de entrada/salida
 │   │   │   ├── openapi.ts      documento OpenAPI
-│   │   │   └── http.ts, env.ts errores { detail } y configuración
+│   │   │   ├── logger.ts       logger propio (formato, escape, sin datos del usuario)
+│   │   │   ├── health.ts       comprobación de la BD
+│   │   │   └── http.ts, env.ts errores { detail }, log por petición y configuración
+│   │   ├── instrumentation*.ts arranque, apagado y errores del proceso
 │   │   └── proxy.ts            CORS para el front
 │   └── tests/                  Vitest (incluye un PDF real)
 │
@@ -120,6 +123,7 @@ react-fullstack-app/
     └── src/
         ├── main.tsx, App.tsx   arranque y QueryClient
         ├── api/                client.ts (fetch + errores) y schema.d.ts (tipos generados)
+        ├── lib/                logger.ts (consola, mismo formato que la API)
         └── feature/            una carpeta por funcionalidad:
             ├── templates/      página, barra (abrir/guardar/borrar), api.ts, queries.ts
             ├── html-template/  editor: Diseño · Código · Vista previa, variables, importar
@@ -160,7 +164,7 @@ cd web && npm run gen:api        # regenera src/api/schema.d.ts desde /api/opena
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/api/health` | Estado |
+| GET | `/api/health` | Estado: `{ status, db, chromium }`; **503** si la BD no responde |
 | GET | `/api/templates` | Listar plantillas (sin `html`) |
 | POST | `/api/templates` | Crear `{ name, html, variables }` |
 | GET | `/api/templates/:id` | Obtener una plantilla |
@@ -228,6 +232,54 @@ npx newman run postman/templates-api.postman_collection.json --env-var baseUrl=h
 2. **Handlebars** escapa los valores (`<script>` sale como texto).
 3. El HTML rellenado se **vuelve a sanear**.
 4. **Chromium** imprime **sin JavaScript y sin red**.
+
+## Logs
+
+Logger propio (`api/src/lib/logger.ts`), sin dependencias; el resto del código solo usa `log.*`, así que
+cambiar a Pino toca un archivo. **Una línea por evento**:
+
+```text
+2026-11-30T18:49:59.664Z [INFO][pdf.htmlToPdf][req=505cb8] PDF cancelado por el cliente templateId=10 ms=5 fase=cola
+└ fecha ISO ───────────┘ └tipo┘└ función ──┘ └ petición ┘ └ mensaje ───────────────┘ └ clave=valor ─────────────┘
+```
+
+- Tipos: `DEBUG`, `INFO`, `WARN`, `ERROR`, `FATAL`. En `ERROR`/`FATAL` la pila va debajo, indentada.
+- `[req=…]`: id de la petición. Viaja en la cabecera `X-Request-Id` y el front lo muestra en el error:
+  «Plantilla no encontrada (código 74f226)».
+
+| Variable (`api/.env`) | Efecto |
+|---|---|
+| `LOG_LEVEL` | `debug`, `info`, `warn`, `error`, `fatal` o `silent`. Sin definir: `debug` en desarrollo, `info` en producción (en tests, silencio) |
+| `LOG_FILE` | Además de la consola, añade a ese archivo. Si no se puede escribir avisa una vez y sigue. No rota |
+
+| Función | Qué registra |
+|---|---|
+| `server.start`, `db.check` | Arranque (Node, entorno, config sin credenciales) y conexión a la BD |
+| `process.signal`, `process.exit` | Apagado |
+| `process.uncaughtException`, `process.unhandledRejection` | `FATAL` (una conexión cortada por el cliente es `WARN`) |
+| `next.onRequestError` | Errores que Next captura fuera de los handlers |
+| `db.pool`, `db.query` | Conexión nueva (`DEBUG`) o perdida (`ERROR`); consultas de más de 500 ms (`WARN`) |
+| `http.request` | Método, ruta, estado y ms. 400/404/422 `WARN` con `motivo`; 499 `INFO`; 5xx `ERROR`. Health, vista previa, docs y OpenAPI: `DEBUG` si van bien |
+| `proxy.cors` | Origen rechazado (`WARN`) |
+| `template.sanitize` | Cuántos elementos y atributos se quitaron al guardar (`WARN`) |
+| `templates.create` / `update` / `delete` | `INFO` con el id |
+| `pdf.queue`, `pdf.getBrowser`, `pdf.htmlToPdf` | Cola, arranque y caída de Chromium, duración y bytes, cancelado, timeout |
+
+**Nunca se registra:** valores del formulario, HTML, Base64, contraseñas, `DATABASE_URL`, nombres de plantilla
+o de archivo, ni el **mensaje** de las excepciones (Handlebars, Zod, pg o Playwright pueden citar el HTML o los
+parámetros): solo nombre, código (`ECONNREFUSED`, SQLSTATE…), tabla y pila. Los saltos de línea se escapan para
+que nadie pueda falsificar líneas.
+
+**Verlos:**
+
+```bash
+docker compose logs -f api                       # Docker
+docker compose logs api | grep "req=a1b2c3"      # todo lo de una petición
+npm run dev -- -p 3010                           # dev: salen en esa terminal
+```
+
+En el navegador (DevTools → Console) el front registra `api.apiFetch`: petición fallida, cancelada o API no
+disponible, con el mismo formato.
 
 ## Tests de la API
 

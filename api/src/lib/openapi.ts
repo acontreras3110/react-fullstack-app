@@ -11,6 +11,7 @@ const schemas = {
   ApiError: S.ApiError,
   RenderInput,
   PdfOut: S.PdfOut,
+  HealthOut: S.HealthOut,
   RenderOut: S.RenderOut,
 };
 type Name = keyof typeof schemas;
@@ -31,6 +32,12 @@ export function buildOpenApi() {
       ),
     },
     paths: {
+      "/api/health": {
+        get: {
+          tags: ["system"], summary: "Estado: base de datos y Chromium (sin arrancarlo)",
+          responses: { "200": ok("HealthOut"), "503": { description: "BD no disponible", content: content("HealthOut") } },
+        },
+      },
       "/api/templates": {
         get: { tags: ["templates"], summary: "Listar plantillas", responses: { "200": ok("TemplateList") } },
         post: {

@@ -1,3 +1,5 @@
+import { handler } from "@/lib/http";
+
 // GET /api/docs -> Swagger UI: página para LEER y PROBAR la API desde el navegador.
 //
 // Es solo un HTML que carga Swagger UI desde un CDN y le pasa la URL de /api/openapi.json.
@@ -31,4 +33,8 @@ const html = `<!doctype html>
 </body>
 </html>`;
 
-export const GET = () => new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+export const dynamic = "force-dynamic";
+export const GET = handler(
+  async () => new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } }),
+  { okLevel: "debug" },
+);

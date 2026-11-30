@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { z, ZodError } from "zod";
+import { log, newRequestId, withRequestId } from "./logger";
 
 export class HttpError extends Error {
-  constructor(public status: number, message: string, public extra?: unknown) {
+  /**
+   * `message` va al cliente (puede citar datos suyos); `reason` va al LOG: un código fijo, sin
+   * datos del usuario. Es obligatorio para que ningún error nuevo se registre con su mensaje.
+   */
+  constructor(public status: number, message: string, public reason: string, public extra?: unknown) {
     super(message);
   }
 }
@@ -13,7 +18,12 @@ export const noContent = () => new NextResponse(null, { status: 204 });
 /** Parsea y valida; lanza 422 con el detalle de zod. */
 export function parse<S extends z.ZodType>(schema: S, data: unknown): z.output<S> {
   const r = schema.safeParse(data);
-  if (!r.success) throw new HttpError(422, "Datos inválidos", z.flattenError(r.error));
+  if (!r.success) {
+    const flat = z.flattenError(r.error);
+    // Solo los campos de primer nivel del esquema (name, html...): ni valores ni mensajes.
+    const fields = Object.keys(flat.fieldErrors).join(",") || "cuerpo";
+    throw new HttpError(422, "Datos inválidos", `validacion:${fields}`, flat);
+  }
   return r.data;
 }
 
@@ -22,7 +32,7 @@ export async function body<S extends z.ZodType>(req: Request, schema: S): Promis
   try {
     raw = await req.json();
   } catch {
-    throw new HttpError(400, "JSON inválido");
+    throw new HttpError(400, "JSON inválido", "json_invalido");
   }
   return parse(schema, raw);
 }
@@ -33,22 +43,63 @@ export function query<S extends z.ZodType>(req: Request, schema: S): z.output<S>
 
 export function parseId(raw: string): number {
   const n = Number(raw);
-  if (!Number.isInteger(n) || n < 1) throw new HttpError(404, "No encontrado");
+  if (!Number.isInteger(n) || n < 1) throw new HttpError(404, "No encontrado", "id_invalido");
   return n;
 }
 
-/** Envuelve un handler: traduce errores a { detail } con el status correcto. */
-export function handler<Args extends unknown[]>(fn: (...args: Args) => Promise<Response>) {
-  return async (...args: Args): Promise<Response> => {
-    try {
-      return await fn(...args);
-    } catch (e) {
-      if (e instanceof HttpError) {
-        return NextResponse.json({ detail: e.message, errors: e.extra }, { status: e.status });
+/**
+ * Envuelve un handler:
+ *  - traduce errores a { detail } con el status correcto;
+ *  - asigna un id de petición (cabecera X-Request-Id y [req=...] en todos sus logs);
+ *  - registra UNA línea por petición: método, ruta, estado y duración.
+ * `okLevel: "debug"` para rutas muy frecuentes (health, vista previa).
+ */
+export function handler<Args extends unknown[]>(
+  fn: (...args: Args) => Promise<Response>,
+  { okLevel = "info" }: { okLevel?: "debug" | "info" } = {},
+) {
+  return (...args: Args): Promise<Response> => {
+    const req = args[0] instanceof Request ? args[0] : undefined;
+    const requestId = newRequestId();
+    return withRequestId(requestId, async () => {
+      const start = Date.now();
+      let res: Response;
+      let reason: string | undefined;
+      let unexpected: unknown;
+      try {
+        res = await fn(...args);
+      } catch (e) {
+        if (e instanceof HttpError) {
+          reason = e.reason;
+          res = NextResponse.json({ detail: e.message, errors: e.extra }, { status: e.status });
+        } else if (e instanceof ZodError) {
+          reason = "validacion";
+          res = NextResponse.json({ detail: "Datos inválidos" }, { status: 422 });
+        } else {
+          unexpected = e;
+          res = NextResponse.json({ detail: "Error interno" }, { status: 500 });
+        }
       }
-      if (e instanceof ZodError) return NextResponse.json({ detail: "Datos inválidos" }, { status: 422 });
-      console.error(e);
-      return NextResponse.json({ detail: "Error interno" }, { status: 500 });
-    }
+      res.headers.set("X-Request-Id", requestId);
+
+      const { status } = res;
+      const [level, message] =
+        status >= 500
+          ? (["error", "Petición con error"] as const)
+          : status === 499
+            ? (["info", "Petición cancelada por el cliente"] as const)
+            : status >= 400
+              ? (["warn", "Petición rechazada"] as const)
+              : ([okLevel, "Petición atendida"] as const);
+      log[level]("http.request", message, {
+        method: req?.method,
+        path: req && new URL(req.url).pathname, // sin query string
+        status,
+        ms: Date.now() - start,
+        motivo: reason,
+        err: unexpected,
+      });
+      return res;
+    });
   };
 }

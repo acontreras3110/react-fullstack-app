@@ -104,6 +104,7 @@ describe("CRUD /api/templates", () => {
     expect((await byId.GET(req("GET"), ctx("abc"))).status).toBe(404);
     expect((await byId.PUT(req("PUT", { name: "X", html: "" }), ctx(9999))).status).toBe(404);
     expect(Object.keys(buildOpenApi().paths)).toEqual([
+      "/api/health",
       "/api/templates",
       "/api/templates/{id}",
       "/api/templates/{id}/render",
@@ -159,7 +160,7 @@ describe("Handlebars inválido", () => {
 describe("GET /api/docs", () => {
   it("sirve Swagger UI apuntando al contrato OpenAPI", async () => {
     const docs = await import("@/app/api/docs/route");
-    const res = docs.GET();
+    const res = await docs.GET();
     expect(res.headers.get("content-type")).toContain("text/html");
     const html = await res.text();
     expect(html).toContain("swagger-ui-dist@5.17.14");

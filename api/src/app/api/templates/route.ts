@@ -2,6 +2,7 @@ import { desc } from "drizzle-orm";
 import { db } from "@/db";
 import { templates } from "@/db/schema";
 import { body, handler, json } from "@/lib/http";
+import { log } from "@/lib/logger";
 import { TemplateInput } from "@/lib/schemas";
 import { buildDataMapping, prepareTemplate, withDataMapping } from "@/lib/template";
 
@@ -30,5 +31,6 @@ export const POST = handler(async (req: Request) => {
   const { name, html, variables } = await body(req, TemplateInput);
   const prepared = prepareTemplate(html, variables);
   const [t] = await db.insert(templates).values({ name, ...prepared }).returning();
+  log.info("templates.create", "Plantilla creada", { id: t!.id });
   return json(withDataMapping(t!), 201);
 });
