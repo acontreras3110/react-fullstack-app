@@ -378,3 +378,19 @@ Código: `lib/logger.ts`, `api/client.ts`.
    TanStack Query: 1 + 3).
 3. Genera un PDF sin un obligatorio saltándote la validación (desde Swagger): busca el `X-Request-Id` de la
    respuesta en la terminal de la API.
+
+
+## Extra · Imágenes en la plantilla ✅
+
+Código: `feature/html-template/images.ts` (sin React) e `ImageTools.tsx`. API: límite de `html` en `schemas.ts`.
+
+- **Problema**: el PDF se genera sin red -> una imagen por URL no sale. ✅ Incrustarla como `data:` en el HTML.
+  ❌ Dejar que el servidor descargue URLs: permitiría pedirle direcciones internas (SSRF).
+- **Reducir antes de incrustar**: `createImageBitmap` + `<canvas>` (máx. 1600 px). Las pequeñas quedan byte a byte.
+- **Async y estado**: leer el archivo tarda y puedes seguir escribiendo ->
+  `setHtml((now) => replaceImageUrl(now, url, dataUrl))`. ❌ `replaceImageUrl(html, ...)`: `html` del closure, viejo.
+- **Estado derivado**: `findExternalImages(html)` con `useMemo`; al sustituir, el aviso desaparece solo.
+- **`<input type="file" hidden>` + `useRef`**: el botón visible llama a `inputRef.current.click()`.
+  Se vacía `input.value` para poder elegir el mismo archivo otra vez.
+
+🔍 Pruébalo: importa `<img src="https://example.com/a.png">`, mira el aviso, sustitúyelo y genera el PDF.

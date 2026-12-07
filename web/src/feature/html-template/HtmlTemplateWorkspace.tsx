@@ -21,6 +21,8 @@ import { analyzeTemplate, type DetectedVariable } from './analyze'
 import { DesignEditor, type DesignEditorHandle } from './DesignEditor'
 import { DocumentPreview } from './DocumentPreview'
 import { HtmlVariablePanel } from './HtmlVariablePanel'
+import { ExternalImagesWarning, ImageButton } from './ImageTools'
+import { findExternalImages, imageTag, MAX_TEMPLATE_CHARS, replaceImageUrl } from './images'
 import { ImportHtmlDialog, type ImportMode } from './ImportHtmlDialog'
 import { renderPreview } from './preview'
 import { labelFromKey } from '../template/types'
@@ -85,13 +87,20 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
   }
   const variables = analysis.ok ? analysis.variables : lastVariables
 
+  // También DERIVADO del html: al sustituir la imagen, el aviso desaparece solo.
+  const externalImages = useMemo(() => findExternalImages(deferredHtml), [deferredHtml])
+
   // La vista previa solo se calcula si se está mostrando.
   const preview = useMemo(
     () => (view === 'preview' ? renderPreview(deferredHtml, variables) : null),
     [view, deferredHtml, variables],
   )
 
-  const error = !analysis.ok ? analysis.error : preview && !preview.ok ? preview.error : null
+  // La API rechazaría una plantilla más grande: avisar aquí, con un motivo claro.
+  const tooBig = html.length > MAX_TEMPLATE_CHARS
+  const error = tooBig
+    ? 'La plantilla es demasiado grande para guardarla (máx. 3 MB). Quita o reduce imágenes.'
+    : !analysis.ok ? analysis.error : preview && !preview.ok ? preview.error : null
 
   // ---------- Cambios sin guardar (DERIVADO, nada de setIsDirty) ----------
   const isRequired = (key: string) => requiredByKey[key] ?? true
@@ -182,7 +191,7 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
         name={name}
         onNameChange={setName}
         isDirty={isDirty}
-        canSave={isDirty && name.trim() !== '' && analysis.ok}
+        canSave={isDirty && name.trim() !== '' && analysis.ok && !tooBig}
         isSaving={save.isPending}
         saveError={save.error?.message ?? remove.error?.message ?? null}
         onSave={handleSave}
@@ -209,6 +218,11 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
               ))}
             </nav>
             <div className="section-actions">
+              <ImageButton
+                label="🖼 Imagen"
+                disabled={view === 'preview'}
+                onPick={(dataUrl, fileName) => handleInsert(imageTag(dataUrl, fileName))}
+              />
               <ImportHtmlDialog
                 onImport={handleImport}
                 hint="El HTML se conserva tal cual (estilos, clases, Handlebars). Los <script> no se ejecutan."
@@ -216,6 +230,10 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
             </div>
           </div>
           {error && <p className="error code-error">⚠️ {error}</p>}
+          <ExternalImagesWarning
+            urls={externalImages}
+            onReplace={(url, dataUrl) => setHtml((now) => replaceImageUrl(now, url, dataUrl))}
+          />
 
           <div className={`editor-panes ${view === 'split' ? 'split' : ''}`}>
             {showCode && (

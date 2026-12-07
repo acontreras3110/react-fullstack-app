@@ -156,6 +156,12 @@ export function DesignEditor({ html, onChange, ref, onFocus }: DesignEditorProps
       template.innerHTML = toDesignHtml(snippet)
       const lastNode = template.content.lastChild
       range.deleteContents() // si había texto seleccionado, el comodín lo reemplaza
+      // Una imagen cambia el alto del documento cuando termina de decodificarse: ajustar el iframe.
+      template.content.querySelectorAll('img').forEach((img) =>
+        img.addEventListener('load', () => setHeight(Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight)), {
+          once: true,
+        }),
+      )
       range.insertNode(template.content)
       if (lastNode) {
         range.setStartAfter(lastNode) // cursor justo detrás de lo insertado

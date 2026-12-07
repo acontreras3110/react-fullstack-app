@@ -14,7 +14,8 @@ export const TemplateVariable = z.object({
 
 export const TemplateInput = z.object({
   name: z.string().trim().min(1).max(150),
-  html: z.string().max(500_000),
+  // Las imágenes van dentro del HTML (data:), porque el PDF se genera sin red.
+  html: z.string().max(3_000_000, "La plantilla es demasiado grande (máx. 3 MB, imágenes incluidas)"),
   variables: z.array(TemplateVariable).max(200).default([]),
 });
 

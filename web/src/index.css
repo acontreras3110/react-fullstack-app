@@ -95,6 +95,41 @@ main {
   font-size: 0.85rem;
 }
 
+/* Aviso de imágenes que no saldrán en el PDF */
+.image-warning {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border: 1px solid #c9a400;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  max-height: 20vh;
+  overflow-y: auto;
+}
+
+.image-warning p {
+  margin: 0 0 4px;
+}
+
+.image-warning ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.image-warning li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.image-warning code {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Paneles: uno solo, o código | diseño en la vista dividida */
 .editor-panes {
   display: grid;

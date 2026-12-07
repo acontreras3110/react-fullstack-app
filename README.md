@@ -82,6 +82,9 @@ flowchart LR
 - **`designDoc.ts`**: el parser HTML del navegador saca el texto `{{#each}}` fuera de una `<table>`
   («foster parenting»). Antes de cargar en el iframe se protegen los comodines y al salir se restauran.
 - **`analyze.ts`**: detecta las variables con el **AST de Handlebars** (no con regex), igual que la API.
+- **Imágenes** (`images.ts`, `ImageTools.tsx`): el botón **🖼 Imagen** inserta el archivo **dentro** del HTML
+  (`data:`), porque el PDF se genera sin red. Las grandes se reducen a 1600 px (máx. ~500 KB cada una) y la
+  plantilla completa admite hasta 3 MB. Si hay imágenes por URL, un aviso permite sustituirlas por el archivo.
 - Detalle paso a paso: [`web/NOTAS.md`](web/NOTAS.md) (pasos 2, 3 y 3e).
 
 ## Estructura de carpetas
@@ -194,7 +197,8 @@ cd web && npm run gen:api        # regenera src/api/schema.d.ts desde /api/opena
 - **Cancelar PDF**: el botón aborta la petición; la API detecta el corte, deja de generar y responde `499`.
 - **Diferencia con el PDF:** el iframe de la vista previa **sí puede cargar recursos remotos** de la
   plantilla (imágenes, fuentes, CSS), mientras que el PDF se genera **sin red**. Una imagen por URL se ve
-  en la vista previa y no en el PDF (usar `data:`). Además, la vista previa no pagina ni aplica `@media print`.
+  en la vista previa y no en el PDF: el editor lo avisa (usar **🖼 Imagen**). Además, la vista previa no pagina
+  ni aplica `@media print`.
 
 ### OpenAPI y Swagger UI
 
