@@ -457,3 +457,14 @@ Código: `feature/html-template/importDocument.ts` y `ImportDocumentButton.tsx`.
 
 🔍 Pruébalo: importa un `.docx` con `{{nombre}}` y mira el panel de variables; mira en DevTools → Red cuándo
 se descargan las librerías.
+
+## Extra · Salto de línea y márgenes ✅
+
+Código: `margins.ts`, `MarginsSection.tsx` y el botón **↵ Salto** en `DesignEditor.tsx`.
+
+- Mismo patrón que la marca de agua: `readMargins(html)` (derivado) → componente controlado →
+  `setHtml((now) => writeMargins(now, next))`. No hay un estado `margins` que sincronizar.
+- ❌ `padding` en `.page`: solo deja margen arriba en la primera hoja. ✅ `@page { margin }`.
+- `@media screen` / `@media print`: el mismo HTML se comporta distinto en el editor y en el PDF.
+
+🔍 Pruébalo: pon 4 cm a la izquierda, mira la vista Código y genera un PDF de varias páginas.

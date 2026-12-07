@@ -9,6 +9,8 @@ import { ConditionForm } from './ConditionForm'
 import type { Part } from './headerFooter'
 import { imageTag } from './images'
 import { ImageButton } from './ImageTools'
+import type { Margins } from './margins'
+import { MarginsSection } from './MarginsSection'
 import type { Watermark } from './watermark'
 import { WatermarkSection } from './WatermarkSection'
 
@@ -23,6 +25,8 @@ type HtmlVariablePanelProps = {
   onTogglePart: (part: Part) => void
   watermark: Watermark | null
   onWatermarkChange: (next: Watermark | null) => void
+  margins: Margins | null
+  onMarginsChange: (next: Margins | null) => void
 }
 
 export function HtmlVariablePanel({
@@ -36,6 +40,8 @@ export function HtmlVariablePanel({
   onTogglePart,
   watermark,
   onWatermarkChange,
+  margins,
+  onMarginsChange,
 }: HtmlVariablePanelProps) {
   const [query, setQuery] = useState('')
   const [newKey, setNewKey] = useState('')
@@ -145,6 +151,8 @@ export function HtmlVariablePanel({
           </button>
         </div>
       </details>
+
+      <MarginsSection margins={margins} onChange={onMarginsChange} />
 
       <WatermarkSection watermark={watermark} onChange={onWatermarkChange} />
 

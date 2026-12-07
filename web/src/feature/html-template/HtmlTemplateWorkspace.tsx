@@ -26,6 +26,7 @@ import { ExternalImagesWarning, ImageButton } from './ImageTools'
 import { findExternalImages, imageTag, MAX_TEMPLATE_CHARS, replaceImageUrl } from './images'
 import { ImportDocumentButton } from './ImportDocumentButton'
 import { ImportHtmlDialog, type ImportMode } from './ImportHtmlDialog'
+import { readMargins, writeMargins } from './margins'
 import { renderPreview } from './preview'
 import { readWatermark, writeWatermark } from './watermark'
 import { labelFromKey } from '../template/types'
@@ -96,6 +97,7 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
   const externalImages = useMemo(() => findExternalImages(deferredHtml), [deferredHtml])
 
   const watermark = useMemo(() => readWatermark(html), [html]) // DERIVADO
+  const margins = useMemo(() => readMargins(html), [html]) // DERIVADO
 
   // La vista previa solo se calcula si se está mostrando.
   const preview = useMemo(
@@ -213,6 +215,8 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
           onToggleRequired={(key) => setRequiredByKey((prev) => ({ ...prev, [key]: !(prev[key] ?? true) }))}
           onInsert={handleInsert}
           insertDisabled={view === 'preview'}
+          margins={margins}
+          onMarginsChange={(next) => setHtml((now) => writeMargins(now, next))}
           watermark={watermark}
           onWatermarkChange={(next) => setHtml((now) => writeWatermark(now, next))}
           hasHeader={hasPart(html, 'header')}

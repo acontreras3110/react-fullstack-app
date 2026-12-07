@@ -254,6 +254,9 @@ export function DesignEditor({ html, onChange, ref, onFocus }: DesignEditorProps
           <FormatButton label="Centrar" text="≡" onClick={() => exec('justifyCenter')} />
           <FormatButton label="Alinear a la derecha" text="⯈" onClick={() => exec('justifyRight')} />
           <FormatButton label="Justificar" text="☰" onClick={() => exec('justifyFull')} />
+          <span className="toolbar-sep" />
+          {/* `insertLineBreak` = <br> en el cursor (como Shift+Enter); Enter crea otro párrafo. */}
+          <FormatButton label="Salto de línea (Shift+Enter)" text="↵ Salto" onClick={() => exec('insertLineBreak')} />
         </div>
         <label>
           Zoom{' '}

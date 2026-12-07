@@ -104,7 +104,7 @@ async function openPage(context: BrowserContext, timeoutMs: number) {
 
 async function printPage(context: BrowserContext, html: string, timeoutMs: number): Promise<Buffer> {
   const page = await openPage(context, timeoutMs);
-  const { body, header, footer, styles } = splitHeaderFooter(html);
+  const { body, header, footer, styles, margins } = splitHeaderFooter(html);
   if (!header && !footer) {
     await page.setContent(html, { waitUntil: "load" });
     return page.pdf(FORMAT);
@@ -124,7 +124,7 @@ async function printPage(context: BrowserContext, html: string, timeoutMs: numbe
   const top = await measure(header, headerTemplate);
   const bottom = await measure(footer, footerTemplate);
 
-  const css = marginCss(top, bottom); // al final: gana a los estilos de la plantilla
+  const css = marginCss(top, bottom, margins); // al final: gana a los estilos de la plantilla
   await page.setContent(body.includes("</body>") ? body.replace("</body>", () => `${css}</body>`) : body + css, {
     waitUntil: "load",
   });
