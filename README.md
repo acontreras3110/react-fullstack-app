@@ -96,6 +96,8 @@ interfaz y el editor de código. La hoja del documento sigue blanca, como saldr�
 - **Marca de agua** (`watermark.ts`, `WatermarkSection.tsx`): imagen con posición (3 × 3), tamaño e intensidad.
   Es un bloque `position: fixed` en el HTML, que Chromium repite en todas las páginas del PDF (la vista
   previa lo muestra una sola vez).
+- **Tamaño de hoja** (`pageSize.ts`): **Carta**, **A4** u **Oficio** (21,6 × 33 cm), en **Tamaño y márgenes**.
+  Cambia el ancho del editor y de las vistas previas, y el tamaño del PDF (`@page { size }`).
 - **Márgenes de la hoja** (`margins.ts`, `MarginsSection.tsx`): arriba, abajo, izquierda y derecha (0–5 cm).
   Se guardan en el HTML como `<style data-pdf-margins>` con `@page`, así valen en todas las páginas. Si el
   encabezado o el pie necesitan más alto que el margen, manda su alto. No sirven para un PDF importado como imagen.

@@ -1,22 +1,35 @@
-// Tarjeta «Márgenes de la hoja». Componente CONTROLADO y sin estado propio: pinta los márgenes
-// que hay en el HTML y avisa de cada cambio.
+// Tarjeta «Tamaño y márgenes». Componente CONTROLADO y sin estado propio: pinta lo que hay en el
+// HTML y avisa de cada cambio.
 import { DEFAULT_MARGINS, type Margins } from './margins'
+import { PAGE_SIZES, type PageSize } from './pageSize'
 
 const SIDES: [keyof Margins, string][] = [['top', 'Arriba'], ['bottom', 'Abajo'], ['left', 'Izquierda'], ['right', 'Derecha']]
 
 type MarginsSectionProps = {
+  pageSize: PageSize
+  onPageSizeChange: (next: PageSize) => void
   margins: Margins | null // null = la plantilla usa sus propios estilos
   onChange: (next: Margins | null) => void
 }
 
-export function MarginsSection({ margins, onChange }: MarginsSectionProps) {
+export function MarginsSection({ pageSize, onPageSizeChange, margins, onChange }: MarginsSectionProps) {
   return (
     <details className="panel-card">
-      <summary>📐 Márgenes de la hoja</summary>
+      <summary>📐 Tamaño y márgenes</summary>
       <div className="variable-form">
+        <label>
+          Tamaño de la hoja
+          <select value={pageSize} onChange={(e) => onPageSizeChange(e.target.value as PageSize)}>
+            {Object.entries(PAGE_SIZES).map(([value, { label, detail }]) => (
+              <option key={value} value={value}>
+                {label} ({detail})
+              </option>
+            ))}
+          </select>
+        </label>
         {!margins ? (
           <>
-            <p className="muted">Se usan los del propio documento.</p>
+            <p className="muted">Márgenes: los del propio documento.</p>
             <button type="button" onClick={() => onChange(DEFAULT_MARGINS)}>
               Ajustar márgenes
             </button>

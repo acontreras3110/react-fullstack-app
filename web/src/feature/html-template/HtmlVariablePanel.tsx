@@ -11,6 +11,7 @@ import { imageTag } from './images'
 import { ImageButton } from './ImageTools'
 import type { Margins } from './margins'
 import { MarginsSection } from './MarginsSection'
+import type { PageSize } from './pageSize'
 import type { Watermark } from './watermark'
 import { WatermarkSection } from './WatermarkSection'
 
@@ -25,6 +26,8 @@ type HtmlVariablePanelProps = {
   onTogglePart: (part: Part) => void
   watermark: Watermark | null
   onWatermarkChange: (next: Watermark | null) => void
+  pageSize: PageSize
+  onPageSizeChange: (next: PageSize) => void
   margins: Margins | null
   onMarginsChange: (next: Margins | null) => void
 }
@@ -40,6 +43,8 @@ export function HtmlVariablePanel({
   onTogglePart,
   watermark,
   onWatermarkChange,
+  pageSize,
+  onPageSizeChange,
   margins,
   onMarginsChange,
 }: HtmlVariablePanelProps) {
@@ -152,7 +157,7 @@ export function HtmlVariablePanel({
         </div>
       </details>
 
-      <MarginsSection margins={margins} onChange={onMarginsChange} />
+      <MarginsSection pageSize={pageSize} onPageSizeChange={onPageSizeChange} margins={margins} onChange={onMarginsChange} />
 
       <WatermarkSection watermark={watermark} onChange={onWatermarkChange} />
 

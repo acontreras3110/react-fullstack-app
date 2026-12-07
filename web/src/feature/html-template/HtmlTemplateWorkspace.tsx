@@ -27,6 +27,7 @@ import { findExternalImages, imageTag, MAX_TEMPLATE_CHARS, replaceImageUrl } fro
 import { ImportDocumentButton } from './ImportDocumentButton'
 import { ImportHtmlDialog, type ImportMode } from './ImportHtmlDialog'
 import { readMargins, writeMargins } from './margins'
+import { readPageSize, writePageSize } from './pageSize'
 import { renderPreview } from './preview'
 import { readWatermark, writeWatermark } from './watermark'
 import { labelFromKey } from '../template/types'
@@ -215,6 +216,8 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
           onToggleRequired={(key) => setRequiredByKey((prev) => ({ ...prev, [key]: !(prev[key] ?? true) }))}
           onInsert={handleInsert}
           insertDisabled={view === 'preview'}
+          pageSize={readPageSize(html)}
+          onPageSizeChange={(next) => setHtml((now) => writePageSize(now, next))}
           margins={margins}
           onMarginsChange={(next) => setHtml((now) => writeMargins(now, next))}
           watermark={watermark}

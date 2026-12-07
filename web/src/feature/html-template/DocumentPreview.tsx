@@ -10,6 +10,7 @@
 // plantilla NO se ejecutan. allow-same-origin solo sirve para que nosotros (el padre)
 // podamos leer la altura del contenido y ajustar el iframe.
 import { useState } from 'react'
+import { contentHeight, PAGE_SIZES, readPageSize } from './pageSize'
 
 const ZOOM_OPTIONS = [0.5, 0.6, 0.75, 1, 1.25]
 
@@ -20,17 +21,17 @@ type DocumentPreviewProps = {
 export function DocumentPreview({ html }: DocumentPreviewProps) {
   const [zoom, setZoom] = useState(0.6)
   // Altura del documento: solo se conoce cuando el iframe termina de cargar.
-  const [height, setHeight] = useState(1056) // 11in a 96 dpi (una página carta)
+  const [height, setHeight] = useState(0)
+  const paper = PAGE_SIZES[readPageSize(html)]
 
   function handleLoad(e: React.SyntheticEvent<HTMLIFrameElement>) {
-    const doc = e.currentTarget.contentDocument
-    if (doc) setHeight(Math.max(doc.documentElement.scrollHeight, doc.body?.scrollHeight ?? 0))
+    setHeight(contentHeight(e.currentTarget))
   }
 
   return (
     <div className="preview">
       <div className="preview-toolbar">
-        <span>Vista previa (tamaño carta)</span>
+        <span>Vista previa (tamaño {paper.label})</span>
         <label>
           Zoom{' '}
           <select value={zoom} onChange={(e) => setZoom(Number(e.target.value))}>
@@ -45,13 +46,13 @@ export function DocumentPreview({ html }: DocumentPreviewProps) {
 
       {/* "Mesa" gris con scroll; dentro, la hoja escalada con CSS zoom. */}
       <div className="preview-desk">
-        <div className="preview-sheet" style={{ zoom }}>
+        <div className="preview-sheet" style={{ zoom, width: paper.width }}>
           <iframe
             title="Vista previa del documento"
             sandbox="allow-same-origin"
             srcDoc={html}
             onLoad={handleLoad}
-            style={{ height }}
+            style={{ height, minHeight: paper.height }}
           />
         </div>
       </div>

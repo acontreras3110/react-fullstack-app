@@ -14,6 +14,7 @@ import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } f
 import { blockLabel, decodeHbComment, fromDesignDocument, toDesignHtml } from './designDoc'
 import { alignImage, moveImage, type Align } from './imagePosition'
 import { insertPageBreak } from './pageBreak'
+import { contentHeight, PAGE_SIZES, readPageSize } from './pageSize'
 
 // Lo que el padre puede pedirle a este componente (vía ref): insertar en el cursor.
 export type DesignEditorHandle = {
@@ -93,6 +94,7 @@ export function DesignEditor({ html, onChange, ref, onFocus }: DesignEditorProps
   useEffect(() => () => clearTimeout(syncTimerRef.current), [])
 
   const wasFullDocument = /<html[\s>]/i.test(loadedHtml)
+  const paper = PAGE_SIZES[readPageSize(html)] // DERIVADO: ancho y alto mínimo de la hoja
   const srcDoc = useMemo(() => {
     const design = toDesignHtml(loadedHtml)
     return design.includes('</head>') ? design.replace('</head>', `${DESIGN_CSS}</head>`) : DESIGN_CSS + design
@@ -198,7 +200,7 @@ export function DesignEditor({ html, onChange, ref, onFocus }: DesignEditorProps
     })
     doc.addEventListener('selectionchange', updateFormat)
     doc.addEventListener('focusin', () => onFocusRef.current?.())
-    setHeight(Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight))
+    setHeight(contentHeight(iframeRef.current!))
   }
 
   function exec(command: string, value?: string) {
@@ -311,7 +313,7 @@ export function DesignEditor({ html, onChange, ref, onFocus }: DesignEditorProps
       )}
 
       <div className="preview-desk">
-        <div className="preview-sheet" style={{ zoom }}>
+        <div className="preview-sheet" style={{ zoom, width: paper.width }}>
           {/* Sin "allow-scripts": los <script> de la plantilla no corren. allow-same-origin:
               necesario para que NOSOTROS (el padre) podamos editar y leer su documento. */}
           <iframe
@@ -320,7 +322,7 @@ export function DesignEditor({ html, onChange, ref, onFocus }: DesignEditorProps
             sandbox="allow-same-origin"
             srcDoc={srcDoc}
             onLoad={handleLoad}
-            style={{ height }}
+            style={{ height, minHeight: paper.height }}
           />
         </div>
       </div>

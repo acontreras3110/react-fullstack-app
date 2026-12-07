@@ -471,3 +471,14 @@ Código: `margins.ts`, `MarginsSection.tsx` y `pageBreak.ts` (botón en `DesignE
 
 Salto de página: es DOM del iframe (no controlado), así que tras insertarlo hay que llamar a `scheduleSync()`;
 cambiar el DOM a mano no dispara `input`.
+
+## Extra · Tamaño de hoja ✅
+
+Código: `feature/html-template/pageSize.ts`.
+
+- El tamaño se **deriva** del HTML (`readPageSize`) en el editor y en las dos vistas previas: no se pasa
+  como estado ni se guarda aparte.
+- ❌ Medir `scrollHeight` con el iframe alto: nunca baja (de Oficio a Carta quedaba largo).
+  ✅ `contentHeight` lo encoge un instante antes de medir; `minHeight` mantiene la proporción de la hoja.
+
+🔍 Pruébalo: cambia entre Carta, A4 y Oficio y mira el ancho en DevTools.

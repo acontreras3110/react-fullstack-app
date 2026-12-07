@@ -13,6 +13,7 @@
 // validados (la API de /render no exige los obligatorios).
 import { useState } from 'react'
 import { useWatch, type Control } from 'react-hook-form'
+import { PAGE_SIZES, readPageSize } from '../html-template/pageSize'
 import { useTemplatePreview } from '../templates/queries'
 import type { FormValues } from './formModel'
 import { useDebouncedValue } from './useDebouncedValue'
@@ -73,7 +74,7 @@ export function LivePreview({ control, templateId, updatedAt, visible }: LivePre
 
       {preview.data && (
         <div className="preview-desk">
-          <div className="preview-sheet" style={{ zoom }}>
+          <div className="preview-sheet" style={{ zoom, width: PAGE_SIZES[readPageSize(preview.data.html)].width }}>
             {/*
               sandbox="" = el máximo aislamiento: sin scripts, sin formularios y sin acceso a
               nuestra página (origen opaco). El HTML ya viene saneado: es una segunda barrera.
