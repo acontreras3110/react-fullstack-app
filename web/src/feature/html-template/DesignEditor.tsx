@@ -12,6 +12,7 @@
 // integra los cambios con el deshacer nativo (Ctrl+Z) del navegador.
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 import { blockLabel, decodeHbComment, fromDesignDocument, toDesignHtml } from './designDoc'
+import { alignImage, moveImage, type Align } from './imagePosition'
 
 // Lo que el padre puede pedirle a este componente (vía ref): insertar en el cursor.
 export type DesignEditorHandle = {
@@ -138,6 +139,17 @@ export function DesignEditor({ html, onChange, ref, onFocus }: DesignEditorProps
     scheduleSync() // cambiar un estilo no dispara `input`
   }
 
+  // Alinear o mover: cambia el DOM del iframe (no el estado de React) y se avisa al padre.
+  function placeImage(change: Align | -1 | 1) {
+    const img = imageRef.current
+    if (!img?.isConnected) return selectImage(null)
+    if (typeof change === 'string') alignImage(img, change)
+    else moveImage(img, change)
+    img.scrollIntoView({ block: 'nearest' })
+    fitHeight(img.ownerDocument)
+    scheduleSync()
+  }
+
   function removeImage() {
     const img = imageRef.current
     selectImage(null)
@@ -258,6 +270,13 @@ export function DesignEditor({ html, onChange, ref, onFocus }: DesignEditorProps
               {p}%
             </button>
           ))}
+          <span className="toolbar-sep" />
+          <button type="button" onClick={() => placeImage('left')}>Izquierda</button>
+          <button type="button" onClick={() => placeImage('center')}>Centro</button>
+          <button type="button" onClick={() => placeImage('right')}>Derecha</button>
+          <button type="button" onClick={() => placeImage(-1)}>↑ Subir</button>
+          <button type="button" onClick={() => placeImage(1)}>↓ Bajar</button>
+          <span className="toolbar-sep" />
           <button type="button" onClick={removeImage}>
             Quitar imagen
           </button>
