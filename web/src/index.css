@@ -203,6 +203,33 @@ main {
 .variable-panel {
   position: sticky;
   top: 8px;
+  max-height: calc(100vh - 16px); /* con la condición abierta se desplaza dentro del panel */
+  overflow-y: auto;
+}
+
+.condition-form {
+  margin-top: 8px;
+  font-size: 0.85rem;
+}
+
+.condition-form summary {
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+
+.condition-form label,
+.condition-form fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.condition-form fieldset {
+  margin: 0;
+  padding: 6px;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
 }
 
 .variable-panel h2 {

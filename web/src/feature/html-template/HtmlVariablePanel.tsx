@@ -5,6 +5,7 @@
 // estado es la configuración de cada una (obligatoria u opcional) -> `requiredByKey`.
 import { useState } from 'react'
 import type { DetectedVariable } from './analyze'
+import { ConditionForm } from './ConditionForm'
 
 type HtmlVariablePanelProps = {
   variables: DetectedVariable[]
@@ -100,6 +101,12 @@ export function HtmlVariablePanel({
           Insertar en el cursor
         </button>
       </form>
+
+      <ConditionForm
+        variableKeys={variables.filter((v) => v.kind === 'value').map((v) => v.key)}
+        onInsert={onInsert}
+        disabled={insertDisabled}
+      />
     </aside>
   )
 }

@@ -394,3 +394,18 @@ Código: `feature/html-template/images.ts` (sin React) e `ImageTools.tsx`. API: 
   Se vacía `input.value` para poder elegir el mismo archivo otra vez.
 
 🔍 Pruébalo: importa `<img src="https://example.com/a.png">`, mira el aviso, sustitúyelo y genera el PDF.
+
+## Extra · Crear condiciones (si / si no) ✅
+
+Código: `feature/html-template/conditions.ts` (sin React), `ConditionForm.tsx` y `preview.ts`.
+
+- **La condición vive en el HTML**, no en un estado aparte: el formulario solo escribe Handlebars y la
+  variable aparece en el panel porque la lista se deriva del HTML.
+- **Estado local** en `ConditionForm`: nadie más necesita lo que se está escribiendo. Sube solo el resultado
+  (`onInsert(snippet)`).
+- **Lista de casos en el estado**: añadir `[...prev, fila]`, editar `prev.map(...)`, quitar `prev.filter(...)`.
+  `key={row.id}`: con `key={index}`, al quitar un caso React reutilizaría los inputs de otro.
+- **Validez derivada**: `valid` se calcula en cada render.
+- `{{else ifEquals x 2}}` encadena casos sin anidar bloques a mano.
+
+🔍 Pruébalo: crea la condición, guarda y en «Rellenar» escribe 1, 2 y 7 en `nota`.

@@ -82,6 +82,9 @@ flowchart LR
 - **`designDoc.ts`**: el parser HTML del navegador saca el texto `{{#each}}` fuera de una `<table>`
   («foster parenting»). Antes de cargar en el iframe se protegen los comodines y al salir se restauran.
 - **`analyze.ts`**: detecta las variables con el **AST de Handlebars** (no con regex), igual que la API.
+- **Condiciones** (`ConditionForm.tsx`, `conditions.ts`): **Nueva condición** en el panel escribe
+  `{{#ifEquals nota 1}}A{{else ifEquals nota 2}}B{{else}}C{{/ifEquals}}`. La vista previa del editor muestra
+  todas las ramas; **Rellenar formulario** muestra solo la que corresponde al dato.
 - **Imágenes** (`images.ts`, `ImageTools.tsx`): el botón **🖼 Imagen** inserta el archivo **dentro** del HTML
   (`data:`), porque el PDF se genera sin red. Las grandes se reducen a 1600 px (máx. ~500 KB cada una) y la
   plantilla completa admite hasta 3 MB. Si hay imágenes por URL, un aviso permite sustituirlas por el archivo.
