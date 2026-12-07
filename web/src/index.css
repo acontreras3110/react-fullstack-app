@@ -207,6 +207,10 @@ main {
   overflow-y: auto;
 }
 
+.image-section {
+  margin-top: 8px;
+}
+
 .condition-form {
   margin-top: 8px;
   font-size: 0.85rem;

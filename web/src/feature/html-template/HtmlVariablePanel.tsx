@@ -6,6 +6,8 @@
 import { useState } from 'react'
 import type { DetectedVariable } from './analyze'
 import { ConditionForm } from './ConditionForm'
+import { imageTag } from './images'
+import { ImageButton } from './ImageTools'
 
 type HtmlVariablePanelProps = {
   variables: DetectedVariable[]
@@ -101,6 +103,16 @@ export function HtmlVariablePanel({
           Insertar en el cursor
         </button>
       </form>
+
+      <section className="variable-form image-section">
+        <h3>Imagen</h3>
+        <p className="muted">Se guarda dentro del HTML (base64) y sale en el PDF.</p>
+        <ImageButton
+          label="Cargar imagen e insertar"
+          disabled={insertDisabled}
+          onPick={(dataUrl, fileName) => onInsert(imageTag(dataUrl, fileName))}
+        />
+      </section>
 
       <ConditionForm
         variableKeys={variables.filter((v) => v.kind === 'value').map((v) => v.key)}
