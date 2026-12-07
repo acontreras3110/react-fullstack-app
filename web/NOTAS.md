@@ -421,3 +421,14 @@ Código: `feature/html-template/headerFooter.ts` y `api/src/lib/headerFooter.ts`
   la API los saca del HTML, mide su alto y reserva ese margen en `@page`.
 
 🔍 Pruébalo: agrega ambos, edita su texto en Diseño, rellena una lista de 60 filas y genera el PDF.
+
+## Extra · Tema claro / oscuro ✅
+
+Código: `lib/theme.ts`, `App.tsx`, variables CSS en `index.css`.
+
+- **CSS**: los dos temas usan las mismas reglas; `:root[data-theme='dark']` solo cambia variables.
+- **Estado externo a React** (atributo en `<html>` + `localStorage`) leído con `useSyncExternalStore`:
+  el botón y CodeMirror se actualizan sin pasar `theme` como prop por toda la app.
+- Se aplica al cargar el módulo, antes del primer render, para que no parpadee.
+
+🔍 Pruébalo: cambia a oscuro, recarga y mira que se recuerda.

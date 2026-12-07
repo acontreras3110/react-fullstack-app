@@ -27,6 +27,7 @@ import { findExternalImages, imageTag, MAX_TEMPLATE_CHARS, replaceImageUrl } fro
 import { ImportHtmlDialog, type ImportMode } from './ImportHtmlDialog'
 import { renderPreview } from './preview'
 import { labelFromKey } from '../template/types'
+import { useTheme } from '../../lib/theme'
 import type { TemplateInput } from '../templates/api'
 import { useDeleteTemplate, useSaveTemplate } from '../templates/queries'
 import { TemplateBar } from '../templates/TemplateBar'
@@ -65,6 +66,7 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
   // BASE = última versión que la API confirmó. Comparar contra ella da "sin guardar".
   const [saved, setSaved] = useState(initial)
 
+  const theme = useTheme()
   const save = useSaveTemplate()
   const remove = useDeleteTemplate()
 
@@ -248,7 +250,7 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
                   value={html}
                   onChange={setHtml}
                   extensions={codeExtensions}
-                  theme="light"
+                  theme={theme}
                   height="calc(100vh - 190px)"
                   onCreateEditor={(cmView) => {
                     codeViewRef.current = cmView

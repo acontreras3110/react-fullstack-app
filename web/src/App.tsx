@@ -6,13 +6,19 @@
 //  Sigue en el historial de git como referencia.)
 import { TemplateEditorPage } from './feature/templates/TemplateEditorPage'
 import { ApiStatus } from './feature/health/ApiStatus'
+import { setTheme, useTheme } from './lib/theme'
 
 function App() {
+  const theme = useTheme()
+
   return (
     <main className="app app-html">
       <header className="app-header">
         <h1>Plantillas</h1>
         <ApiStatus />
+        <button type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+          {theme === 'dark' ? '☀️ Claro' : '🌙 Oscuro'}
+        </button>
       </header>
       <TemplateEditorPage />
     </main>

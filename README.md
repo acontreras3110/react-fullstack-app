@@ -63,6 +63,11 @@ flowchart LR
 | **Vitest** + **PGlite** | Tests con un Postgres en memoria (sin Docker) |
 | **Docker** + **Compose** | `db` → `migrate` → `api` |
 
+## Tema claro y oscuro
+
+Botón **🌙 Oscuro / ☀️ Claro** en la cabecera; se recuerda en `localStorage` (`web/src/lib/theme.ts`). Cambia la
+interfaz y el editor de código. La hoja del documento sigue blanca, como saldrá en el PDF.
+
 ## El editor de plantillas (y por qué no TipTap)
 
 **No se usa TipTap.** Se usó en el paso 2 y se retiró en el paso 3e (con sus dependencias).

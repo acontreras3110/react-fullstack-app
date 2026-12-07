@@ -10,6 +10,29 @@
   --accent: #4f46e5;
   --accent-soft: #eef0ff;
   --danger: #d92d20;
+  --muted: #667085;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --desk: #e4e8f1;
+  --danger-soft: #fef3f2;
+  --danger-border: #fecdca;
+}
+
+/* Tema oscuro: solo cambian las variables; el resto del CSS es el mismo. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  color: #e6e8ef;
+  --bg: #0f1117;
+  --card: #181b24;
+  --border: #2e3341;
+  --panel: #20242f;
+  --accent: #8b93ff;
+  --accent-soft: #262a4a;
+  --danger: #ff8a80;
+  --muted: #9aa3b5;
+  --desk: #0a0c11;
+  --danger-soft: #34191a;
+  --danger-border: #6b2b2b;
 }
 
 body {
@@ -46,14 +69,14 @@ main button:disabled {
 
 main button.primary,
 main button[type='submit'].primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--primary);
+  border-color: var(--primary);
   color: #fff;
   font-weight: 600;
 }
 
 main button.primary:hover:not(:disabled) {
-  background: #4338ca;
+  background: var(--primary-hover);
 }
 
 main input:not([type='range'], [type='checkbox'], [type='file']),
@@ -82,7 +105,7 @@ main input[type='range'] {
 }
 
 .muted {
-  color: #667085;
+  color: var(--muted);
 }
 
 /* ---------- Cabecera ---------- */
@@ -232,7 +255,7 @@ main .design-format button[aria-pressed='true'] {
   height: calc(100vh - 230px);
   overflow: auto;
   padding: 16px;
-  background: #e4e8f1;
+  background: var(--desk);
   border: 1px solid var(--border);
   border-radius: 12px;
   box-sizing: border-box;
@@ -345,13 +368,13 @@ main .variable-required {
   padding: 4px;
   border-radius: 99px;
   font-size: 0.72rem;
-  color: #667085;
+  color: var(--muted);
 }
 
 main .variable-required[aria-pressed='true'] {
   color: var(--danger);
-  border-color: #fecdca;
-  background: #fef3f2;
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
 }
 
 .legend {
@@ -412,6 +435,8 @@ main .variable-required[aria-pressed='true'] {
 }
 /* ---------- Importar HTML ---------- */
 .import-dialog {
+  background: var(--card);
+  color: inherit;
   width: min(720px, 90vw);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -490,8 +515,8 @@ main .page-tabs button {
 }
 
 main .page-tabs button[aria-pressed='true'] {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--primary);
+  border-color: var(--primary);
   color: #fff;
   font-weight: 600;
 }
