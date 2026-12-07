@@ -33,6 +33,7 @@ import { readWatermark, writeWatermark } from './watermark'
 import { labelFromKey } from '../template/types'
 import { useTheme } from '../../lib/theme'
 import type { TemplateInput } from '../templates/api'
+import { toPath, toText } from '../templates/folders'
 import { useDeleteTemplate, useSaveTemplate } from '../templates/queries'
 import { TemplateBar } from '../templates/TemplateBar'
 
@@ -63,6 +64,8 @@ const codeExtensions = [htmlLanguage()]
 export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTemplateWorkspaceProps) {
   // Estado inicial desde la prop: useState solo usa `initial` en el PRIMER render.
   const [name, setName] = useState(initial.name)
+  // Se guarda lo que se escribe ("a > b"); la ruta ("a/b") se DERIVA con toPath.
+  const [folder, setFolder] = useState(() => toText(initial.folder ?? ''))
   const [html, setHtml] = useState(initial.html)
   const [view, setView] = useState<View>('design')
   // Única configuración que no sale del HTML: obligatoria/opcional por clave.
@@ -117,6 +120,7 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
   const savedRequired = requiredMap(saved)
   const isDirty =
     name !== saved.name ||
+    toPath(folder) !== (saved.folder ?? '') ||
     html !== saved.html ||
     variables.some((v) => isRequired(v.key) !== (savedRequired[v.key] ?? true))
 
@@ -143,6 +147,7 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
     const labels = Object.fromEntries(saved.variables.map((v) => [v.key, v.label]))
     const input: TemplateInput = {
       name: name.trim(),
+      folder: toPath(folder),
       html,
       variables: current.variables.map((v) => ({
         key: v.key,
@@ -200,6 +205,8 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
         templateId={templateId}
         name={name}
         onNameChange={setName}
+        folder={folder}
+        onFolderChange={setFolder}
         isDirty={isDirty}
         canSave={isDirty && name.trim() !== '' && analysis.ok && !tooBig}
         isSaving={save.isPending}

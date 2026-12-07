@@ -482,3 +482,16 @@ Código: `feature/html-template/pageSize.ts`.
   ✅ `contentHeight` lo encoge un instante antes de medir; `minHeight` mantiene la proporción de la hoja.
 
 🔍 Pruébalo: cambia entre Carta, A4 y Oficio y mira el ancho en DevTools.
+
+## Extra · Secciones de plantillas ✅
+
+Código: `feature/templates/folders.ts`, `TemplatePicker.tsx` y `TemplateBar.tsx`.
+
+- El árbol es **estado derivado**: `buildTree(templates.data)` sobre la misma caché de `useTemplates()`.
+  Al guardar, la lista se invalida y el árbol se rehace solo.
+- **Componente recursivo** (`Level`): una sección pinta sus subsecciones consigo mismo.
+- Abrir/cerrar niveles lo lleva `<details>`: sin `useState`.
+- `folder` en el workspace guarda lo que se escribe; la ruta se deriva con `toPath` al comparar y guardar.
+- Tipos: `npm run gen:api` trajo `folder` de la API.
+
+🔍 Pruébalo: guarda dos plantillas en `poliza > endoso` y mira en Red que no se pide nada para pintar el árbol.

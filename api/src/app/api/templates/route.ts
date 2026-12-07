@@ -17,6 +17,7 @@ export const GET = handler(async () => {
     .select({
       id: templates.id,
       name: templates.name,
+      folder: templates.folder,
       html: templates.html,
       variables: templates.variables,
       createdAt: templates.createdAt,
@@ -28,9 +29,9 @@ export const GET = handler(async () => {
 });
 
 export const POST = handler(async (req: Request) => {
-  const { name, html, variables } = await body(req, TemplateInput);
+  const { name, folder, html, variables } = await body(req, TemplateInput);
   const prepared = prepareTemplate(html, variables);
-  const [t] = await db.insert(templates).values({ name, ...prepared }).returning();
+  const [t] = await db.insert(templates).values({ name, folder, ...prepared }).returning();
   log.info("templates.create", "Plantilla creada", { id: t!.id });
   return json(withDataMapping(t!), 201);
 });

@@ -70,6 +70,17 @@ flowchart LR
 Botón **🌙 Oscuro / ☀️ Claro** en la cabecera; se recuerda en `localStorage` (`web/src/lib/theme.ts`). Cambia la
 interfaz y el editor de código. La hoja del documento sigue blanca, como saldrá en el PDF.
 
+## Secciones de plantillas
+
+Cada plantilla puede ir en una sección con niveles: `poliza > renovacion > cliente 1`. Se escribe en el campo
+**Sección** (junto al nombre) y se guarda con la plantilla; **Abrir plantilla** las muestra como árbol.
+
+- La API recibe y devuelve `folder` (`"poliza/renovacion/cliente 1"`; también acepta `>`; `""` = sin sección).
+  Como `PUT` reemplaza todo, omitir `folder` la saca de su sección.
+- No hay tabla de carpetas: el árbol se **deriva** de las plantillas (`web/src/feature/templates/folders.ts`),
+  así que una sección existe mientras tenga alguna plantilla.
+- Migración: `api/drizzle/0001_folder.sql` (la aplica el servicio `migrate`).
+
 ## El editor de plantillas (y por qué no TipTap)
 
 **No se usa TipTap.** Se usó en el paso 2 y se retiró en el paso 3e (con sus dependencias).

@@ -12,8 +12,22 @@ export const TemplateVariable = z.object({
   required: z.boolean().default(true),
 });
 
+/** Sección por niveles. Acepta "a > b" o "a/b" y la guarda como "a/b". */
+export const Folder = z
+  .string()
+  .max(300, "La sección es demasiado larga (máx. 300)")
+  .default("")
+  .transform((value) =>
+    value
+      .split(/[>/]/)
+      .map((level) => level.trim().replace(/\s+/g, " "))
+      .filter(Boolean)
+      .join("/"),
+  );
+
 export const TemplateInput = z.object({
   name: z.string().trim().min(1).max(150),
+  folder: Folder,
   // Las imágenes van dentro del HTML (data:), porque el PDF se genera sin red.
   html: z.string().max(3_000_000, "La plantilla es demasiado grande (máx. 3 MB, imágenes incluidas)"),
   variables: z.array(TemplateVariable).max(200).default([]),
@@ -28,6 +42,7 @@ export const DataMapping = z.record(z.string(), z.any()).meta({
 export const TemplateOut = z.object({
   id: z.number().int(),
   name: z.string(),
+  folder: z.string(),
   html: z.string(),
   variables: z.array(TemplateVariable),
   dataMapping: DataMapping,

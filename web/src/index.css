@@ -651,3 +651,18 @@ main .page-tabs button[aria-pressed='true'] {
   height: calc(100vh - 190px);
   padding: 8px;
 }
+
+/* Árbol de secciones */
+.template-picker { position: relative; }
+.template-picker > summary { list-style: none; cursor: pointer; padding: 6px 12px; border: 1px solid var(--border);
+  border-radius: 8px; min-width: 200px; max-width: 280px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.template-picker > summary::after { content: ' ▾'; color: var(--muted); }
+.template-tree { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; width: max-content; min-width: 260px;
+  max-width: 420px; max-height: 60vh; overflow: auto; padding: 8px; background: var(--bg);
+  border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 10px 30px #0003; }
+.template-tree ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.template-tree ul ul { margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--border); }
+.template-tree summary { cursor: pointer; padding: 3px 4px; font-weight: 600; }
+.template-tree button { width: 100%; text-align: left; border-color: transparent; }
+.template-tree button[aria-current='true'] { background: var(--accent-soft); color: var(--accent); }
+.template-folder { width: 220px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; }

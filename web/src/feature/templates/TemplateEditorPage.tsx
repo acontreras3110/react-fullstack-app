@@ -20,7 +20,7 @@ import { HtmlTemplateWorkspace, type TemplateDraft } from '../html-template/Html
 import { BLANK_TEMPLATE } from '../html-template/blankTemplate'
 import { useTemplate } from './queries'
 
-const NEW_DRAFT: TemplateDraft = { name: '', html: BLANK_TEMPLATE, variables: [] }
+const NEW_DRAFT: TemplateDraft = { name: '', folder: '', html: BLANK_TEMPLATE, variables: [] }
 
 export function TemplateEditorPage() {
   const [session, setSession] = useState<{ id: number | null; n: number }>({ id: null, n: 0 })

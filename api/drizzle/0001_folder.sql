@@ -1,0 +1,1 @@
+ALTER TABLE "templates" ADD COLUMN "folder" varchar(300) DEFAULT '' NOT NULL;

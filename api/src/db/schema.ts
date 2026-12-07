@@ -11,6 +11,8 @@ const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" 
 export const templates = pgTable("templates", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   name: varchar({ length: 150 }).notNull(),
+  // Sección por niveles: "poliza/renovacion/cliente 1" ("" = sin sección). El árbol se deriva de aquí.
+  folder: varchar({ length: 300 }).notNull().default(""),
   // Documento HTML completo (CSS + Handlebars), YA saneado (sin script/on*/link).
   // Los comodines son expresiones Handlebars: {{clave}}, {{#each lista}}...
   html: text().notNull(),

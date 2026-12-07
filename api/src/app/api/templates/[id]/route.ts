@@ -19,9 +19,9 @@ export const GET = handler(async (_req: Request, { params }: Ctx) => {
 /** PUT = reemplazo completo: html y variables siempre viajan juntos (deben ser coherentes). */
 export const PUT = handler(async (req: Request, { params }: Ctx) => {
   const id = parseId((await params).id);
-  const { name, html, variables } = await body(req, TemplateInput);
+  const { name, folder, html, variables } = await body(req, TemplateInput);
   const prepared = prepareTemplate(html, variables);
-  const [t] = await db.update(templates).set({ name, ...prepared }).where(eq(templates.id, id)).returning();
+  const [t] = await db.update(templates).set({ name, folder, ...prepared }).where(eq(templates.id, id)).returning();
   if (!t) throw notFound();
   log.info("templates.update", "Plantilla actualizada", { id });
   return json(withDataMapping(t));

@@ -394,6 +394,8 @@ export interface components {
         };
         TemplateInput: {
             name: string;
+            /** @default  */
+            folder: string;
             html: string;
             /** @default [] */
             variables: {
@@ -406,6 +408,7 @@ export interface components {
         TemplateOut: {
             id: number;
             name: string;
+            folder: string;
             html: string;
             variables: {
                 key: string;
@@ -437,6 +440,7 @@ export interface components {
         TemplateSummary: {
             id: number;
             name: string;
+            folder: string;
             variables: {
                 key: string;
                 label: string;
@@ -468,6 +472,7 @@ export interface components {
             items: {
                 id: number;
                 name: string;
+                folder: string;
                 variables: {
                     key: string;
                     label: string;

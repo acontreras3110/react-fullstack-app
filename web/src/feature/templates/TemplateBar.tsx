@@ -1,15 +1,19 @@
-// Barra de plantilla: abrir una guardada, nombre, guardar, borrar, "● sin guardar".
+// Barra de plantilla: abrir una guardada (árbol de secciones), sección, nombre, guardar, borrar, "● sin guardar".
 //
 // Casi todo llega por PROPS (lo decide el workspace, que tiene el borrador). Lo único que
 // pide por su cuenta es la LISTA de plantillas: solo esta barra la usa -> la query vive
 // aquí (colocation). Si otro componente la necesitara, useTemplates() devuelve la MISMA
 // caché: no se duplica la petición.
+import { allPaths, buildTree, toText } from './folders'
 import { useTemplates } from './queries'
+import { TemplatePicker } from './TemplatePicker'
 
 type TemplateBarProps = {
   templateId: number | null // null = nueva (aún no existe en la API)
   name: string
   onNameChange: (name: string) => void
+  folder: string // tal como se escribe: "poliza > endoso"
+  onFolderChange: (folder: string) => void
   isDirty: boolean
   canSave: boolean
   isSaving: boolean
@@ -24,6 +28,8 @@ export function TemplateBar({
   templateId,
   name,
   onNameChange,
+  folder,
+  onFolderChange,
   isDirty,
   canSave,
   isSaving,
@@ -34,26 +40,34 @@ export function TemplateBar({
   isDeleting,
 }: TemplateBarProps) {
   const templates = useTemplates()
+  const tree = buildTree(templates.data ?? []) // DERIVADO de la lista
 
   return (
     <div className="template-bar">
-      {/* <select> CONTROLADO: value = la plantilla abierta. Al elegir otra NO cambiamos
-          `value` aquí: avisamos (onOpen) y el padre decide (puede cancelar si hay cambios). */}
-      <select
-        aria-label="Abrir plantilla"
-        value={templateId ?? ''}
-        onChange={(e) => onOpen(e.target.value === '' ? null : Number(e.target.value))}
+      <TemplatePicker
+        tree={tree}
+        current={templates.data?.find((t) => t.id === templateId)}
         disabled={templates.isPending}
-      >
-        <option value="">{templateId === null ? '— Nueva plantilla —' : '+ Nueva plantilla'}</option>
-        {templates.data?.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.name}
-          </option>
-        ))}
-      </select>
+        onOpen={onOpen}
+      />
       {templates.isError && <span className="error">⚠️ {templates.error.message}</span>}
 
+      {/* <datalist>: sugiere las secciones que ya existen, pero deja escribir una nueva. */}
+      <input
+        className="template-folder"
+        aria-label="Sección"
+        placeholder="Sección: contratos > vida"
+        title="Niveles separados por >"
+        list="template-folders"
+        value={folder}
+        maxLength={300}
+        onChange={(e) => onFolderChange(e.target.value)}
+      />
+      <datalist id="template-folders">
+        {allPaths(tree).map((path) => (
+          <option key={path} value={toText(path)} />
+        ))}
+      </datalist>
       <input
         className="template-name"
         aria-label="Nombre de la plantilla"
