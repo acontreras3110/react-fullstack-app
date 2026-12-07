@@ -409,3 +409,15 @@ Código: `feature/html-template/conditions.ts` (sin React), `ConditionForm.tsx` 
 - `{{else ifEquals x 2}}` encadena casos sin anidar bloques a mano.
 
 🔍 Pruébalo: crea la condición, guarda y en «Rellenar» escribe 1, 2 y 7 en `nota`.
+
+## Extra · Encabezado y pie de página ✅
+
+Código: `feature/html-template/headerFooter.ts` y `api/src/lib/headerFooter.ts` + `pdf.ts`.
+
+- **Una sola fuente de verdad**: no hay estado "tiene encabezado". Se deriva del HTML (`hasPart(html, 'header')`)
+  y el botón alterna con `setHtml((now) => ...)`.
+- **Props**: el panel recibe `hasHeader`/`hasFooter` y avisa con `onTogglePart`; no modifica nada por sí mismo.
+- **PDF**: Chromium dibuja encabezado y pie en un documento aparte (`headerTemplate`/`footerTemplate`), así que
+  la API los saca del HTML, mide su alto y reserva ese margen en `@page`.
+
+🔍 Pruébalo: agrega ambos, edita su texto en Diseño, rellena una lista de 60 filas y genera el PDF.

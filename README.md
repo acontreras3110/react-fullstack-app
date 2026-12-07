@@ -82,6 +82,10 @@ flowchart LR
 - **`designDoc.ts`**: el parser HTML del navegador saca el texto `{{#each}}` fuera de una `<table>`
   («foster parenting»). Antes de cargar en el iframe se protegen los comodines y al salir se restauran.
 - **`analyze.ts`**: detecta las variables con el **AST de Handlebars** (no con regex), igual que la API.
+- **Encabezado y pie** (`headerFooter.ts` en `web/` y `api/`): se activan en el panel y van en el HTML
+  como `<header data-pdf-header>` / `<footer data-pdf-footer>`. El PDF los repite en cada página, rellena sus
+  comodines y numera con `<span class="pageNumber">` / `totalPages`. El margen se calcula según su alto.
+  La vista previa no pagina: aparecen una sola vez. No heredan el estilo de `body`: usar `style` propio.
 - **Condiciones** (`ConditionForm.tsx`, `conditions.ts`): **Nueva condición** en el panel escribe
   `{{#ifEquals nota 1}}A{{else ifEquals nota 2}}B{{else}}C{{/ifEquals}}`. La vista previa del editor muestra
   todas las ramas; **Rellenar formulario** muestra solo la que corresponde al dato.

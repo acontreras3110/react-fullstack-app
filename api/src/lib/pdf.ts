@@ -1,4 +1,5 @@
 import { chromium, type Browser, type BrowserContext } from "playwright";
+import { marginCss, marginTemplate, reservedMargin, splitHeaderFooter } from "./headerFooter";
 import { HttpError } from "./http";
 import { log, outsideRequest } from "./logger";
 
@@ -92,14 +93,43 @@ async function withSlot<T>(fn: (queueMs: number) => Promise<T>, signal?: AbortSi
   }
 }
 
-async function printPage(context: BrowserContext, html: string, timeoutMs: number): Promise<Buffer> {
+const FORMAT = { format: "Letter", printBackground: true, preferCSSPageSize: true } as const;
+
+async function openPage(context: BrowserContext, timeoutMs: number) {
   const page = await context.newPage();
   page.setDefaultTimeout(timeoutMs);
   await page.route("**/*", (route) => route.abort("blockedbyclient")); // sin red
-  await page.setContent(html, { waitUntil: "load" });
-  return page.pdf({ format: "Letter", printBackground: true, preferCSSPageSize: true });
+  return page;
 }
 
+async function printPage(context: BrowserContext, html: string, timeoutMs: number): Promise<Buffer> {
+  const page = await openPage(context, timeoutMs);
+  const { body, header, footer, styles } = splitHeaderFooter(html);
+  if (!header && !footer) {
+    await page.setContent(html, { waitUntil: "load" });
+    return page.pdf(FORMAT);
+  }
+
+  const headerTemplate = marginTemplate(header, styles, "top");
+  const footerTemplate = marginTemplate(footer, styles, "bottom");
+  // Medir cada caja (al ancho de una hoja Carta) para reservarle ese margen.
+  await page.setViewportSize({ width: 816, height: 1056 });
+  const measure = async (part: string | null, template: string) => {
+    if (!part) return 0;
+    await page.setContent(`<body style="margin: 0"><div id="box" style="display: flow-root">${template}</div></body>`, {
+      waitUntil: "load",
+    });
+    return reservedMargin((await page.locator("#box").boundingBox())?.height ?? 0);
+  };
+  const top = await measure(header, headerTemplate);
+  const bottom = await measure(footer, footerTemplate);
+
+  const css = marginCss(top, bottom); // al final: gana a los estilos de la plantilla
+  await page.setContent(body.includes("</body>") ? body.replace("</body>", () => `${css}</body>`) : body + css, {
+    waitUntil: "load",
+  });
+  return page.pdf({ ...FORMAT, displayHeaderFooter: true, headerTemplate, footerTemplate });
+}
 function generate(html: string, timeoutMs: number, signal: AbortSignal | undefined, onStart: (queueMs: number) => void) {
   return withSlot(async (queueMs) => {
     onStart(queueMs);

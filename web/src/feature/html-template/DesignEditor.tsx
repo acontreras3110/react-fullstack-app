@@ -36,6 +36,11 @@ const DESIGN_CSS = `<style data-design-ui>
   [data-design-mark] > td, [data-design-mark] > th { outline: 1px dashed #6b8afd; outline-offset: -1px; }
   [no-print-layout] { display: none !important; }
   body[contenteditable] { outline: none; caret-color: #d0021b; }
+  [data-pdf-header], [data-pdf-footer] { outline: 1px dashed #c9a400; outline-offset: -1px; min-height: 1.5em; }
+  [data-pdf-header]::before, [data-pdf-footer]::before { float: left; font: 10px/1.5 system-ui, sans-serif;
+    background: #c9a400; color: #fff; padding: 0 5px; border-radius: 3px; }
+  [data-pdf-header]::before { content: "Encabezado"; }
+  [data-pdf-footer]::before { content: "Pie de página"; }
   img { cursor: pointer; }
   img[data-design-selected] { outline: 3px solid #6b8afd; outline-offset: 1px; }
 </style>`
@@ -206,7 +211,11 @@ export function DesignEditor({ html, onChange, ref, onFocus }: DesignEditorProps
         range = doc.createRange()
         range.selectNodeContents(doc.body)
         range.collapse(false)
-      }
+        const footer = doc.querySelector('body > [data-pdf-footer]')
+        if (footer) {
+          range.setStartBefore(footer) // "al final" es antes del pie de página
+          range.collapse(true)
+        }      }
       // Misma conversión que al cargar: {{a}} -> chip; {{#each}} -> comentarios + chips.
       const template = doc.createElement('template')
       template.innerHTML = toDesignHtml(snippet)

@@ -21,6 +21,7 @@ import { analyzeTemplate, type DetectedVariable } from './analyze'
 import { DesignEditor, type DesignEditorHandle } from './DesignEditor'
 import { DocumentPreview } from './DocumentPreview'
 import { HtmlVariablePanel } from './HtmlVariablePanel'
+import { addPart, hasPart, removePart } from './headerFooter'
 import { ExternalImagesWarning, ImageButton } from './ImageTools'
 import { findExternalImages, imageTag, MAX_TEMPLATE_CHARS, replaceImageUrl } from './images'
 import { ImportHtmlDialog, type ImportMode } from './ImportHtmlDialog'
@@ -206,6 +207,9 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
           onToggleRequired={(key) => setRequiredByKey((prev) => ({ ...prev, [key]: !(prev[key] ?? true) }))}
           onInsert={handleInsert}
           insertDisabled={view === 'preview'}
+          hasHeader={hasPart(html, 'header')}
+          hasFooter={hasPart(html, 'footer')}
+          onTogglePart={(part) => setHtml((now) => (hasPart(now, part) ? removePart(now, part) : addPart(now, part)))}
         />
 
         <section className="editor-area">

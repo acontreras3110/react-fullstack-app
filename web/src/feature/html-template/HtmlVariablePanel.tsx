@@ -6,6 +6,7 @@
 import { useState } from 'react'
 import type { DetectedVariable } from './analyze'
 import { ConditionForm } from './ConditionForm'
+import type { Part } from './headerFooter'
 import { imageTag } from './images'
 import { ImageButton } from './ImageTools'
 
@@ -15,6 +16,9 @@ type HtmlVariablePanelProps = {
   onToggleRequired: (key: string) => void
   onInsert: (snippet: string) => void
   insertDisabled?: boolean // en "Vista previa" no hay cursor donde insertar
+  hasHeader: boolean // DERIVADOS del html: el padre los calcula, aquí no se guardan
+  hasFooter: boolean
+  onTogglePart: (part: Part) => void
 }
 
 export function HtmlVariablePanel({
@@ -23,6 +27,9 @@ export function HtmlVariablePanel({
   onToggleRequired,
   onInsert,
   insertDisabled = false,
+  hasHeader,
+  hasFooter,
+  onTogglePart,
 }: HtmlVariablePanelProps) {
   const [query, setQuery] = useState('')
   const [newKey, setNewKey] = useState('')
@@ -112,6 +119,17 @@ export function HtmlVariablePanel({
           disabled={insertDisabled}
           onPick={(dataUrl, fileName) => onInsert(imageTag(dataUrl, fileName))}
         />
+      </section>
+
+      <section className="variable-form image-section">
+        <h3>Encabezado y pie</h3>
+        <p className="muted">Se repiten en cada página del PDF. Edita su texto en Diseño.</p>
+        <button type="button" onClick={() => onTogglePart('header')}>
+          {hasHeader ? 'Quitar encabezado' : 'Agregar encabezado'}
+        </button>
+        <button type="button" onClick={() => onTogglePart('footer')}>
+          {hasFooter ? 'Quitar pie de página' : 'Agregar pie con número de página'}
+        </button>
       </section>
 
       <ConditionForm
