@@ -56,8 +56,8 @@ export function TemplateBar({
       <input
         className="template-folder"
         aria-label="Sección"
-        placeholder="Sección: contratos > vida"
-        title="Niveles separados por >"
+        placeholder="Sección > subsección (opcional)"
+        title="Anida niveles separándolos con > (los que quieras). Vacío = sin sección."
         list="template-folders"
         value={folder}
         maxLength={300}

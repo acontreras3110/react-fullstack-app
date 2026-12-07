@@ -665,4 +665,4 @@ main .page-tabs button[aria-pressed='true'] {
 .template-tree summary { cursor: pointer; padding: 3px 4px; font-weight: 600; }
 .template-tree button { width: 100%; text-align: left; border-color: transparent; }
 .template-tree button[aria-current='true'] { background: var(--accent-soft); color: var(--accent); }
-.template-folder { width: 220px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; }
+.template-folder { width: 260px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; }
