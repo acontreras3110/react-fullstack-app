@@ -47,6 +47,8 @@ flowchart LR
 | **React Hook Form** + **Zod** | Formulario dinámico y su validación (esquema generado en runtime) |
 | **CodeMirror** | Vista «Código» del editor |
 | **Handlebars** | Detectar comodines (AST) y la vista previa con marcadores |
+| **mammoth** | Importar Word (`.docx`) como HTML |
+| **pdf.js** (`pdfjs-dist`) | Importar PDF: extraer el texto o dibujar las páginas como imagen |
 | **openapi-typescript** | Tipos de la API generados desde `/api/openapi.json` |
 | **oxlint** | Linter |
 
@@ -102,6 +104,14 @@ interfaz y el editor de código. La hoja del documento sigue blanca, como saldr�
 - **Imágenes** (`images.ts`, `ImageTools.tsx`): el botón **🖼 Imagen** (o la sección **Imagen** del panel) inserta el archivo **dentro** del HTML
   (`data:`), porque el PDF se genera sin red. Las grandes se reducen a 1600 px (máx. ~500 KB cada una) y la
   plantilla completa admite hasta 3 MB. Si hay imágenes por URL, un aviso permite sustituirlas por el archivo.
+- **Importar Word / PDF** (`importDocument.ts`, `ImportDocumentButton.tsx`): convierte el archivo en el
+  navegador (no se sube) y **reemplaza** la plantilla actual, tras confirmar.
+  - **Word `.docx`**: conserva títulos, negritas, listas, tablas e imágenes; pierde fuentes, colores,
+    márgenes, encabezado y pie. El `.doc` antiguo hay que guardarlo como `.docx`.
+  - **PDF, texto editable**: solo párrafos y títulos; tablas, columnas e imágenes se pierden. No sirve
+    para PDF escaneados.
+  - **PDF, como imagen**: cada página se ve igual (máx. 15), pero no se puede escribir encima; se puede
+    añadir contenido antes o después, encabezado, pie y marca de agua.
 - Detalle paso a paso: [`web/NOTAS.md`](web/NOTAS.md) (pasos 2, 3 y 3e).
 
 ## Estructura de carpetas

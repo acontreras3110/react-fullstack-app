@@ -144,19 +144,30 @@ main input[type='range'] {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 8px;
 }
 
 .section-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
   gap: 6px;
+}
+
+.import-message {
+  max-width: 320px;
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 
 /* Pestañas de vista y botones de formato comparten estilo */
 .view-tabs {
   display: flex;
   gap: 4px;
+  white-space: nowrap;
 }
 
 main .view-tabs button[aria-pressed='true'],

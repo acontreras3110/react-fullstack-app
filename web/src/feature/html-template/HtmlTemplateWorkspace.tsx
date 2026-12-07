@@ -24,6 +24,7 @@ import { HtmlVariablePanel } from './HtmlVariablePanel'
 import { addPart, hasPart, removePart } from './headerFooter'
 import { ExternalImagesWarning, ImageButton } from './ImageTools'
 import { findExternalImages, imageTag, MAX_TEMPLATE_CHARS, replaceImageUrl } from './images'
+import { ImportDocumentButton } from './ImportDocumentButton'
 import { ImportHtmlDialog, type ImportMode } from './ImportHtmlDialog'
 import { renderPreview } from './preview'
 import { readWatermark, writeWatermark } from './watermark'
@@ -233,6 +234,12 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
                 label="🖼 Imagen"
                 disabled={view === 'preview'}
                 onPick={(dataUrl, fileName) => handleInsert(imageTag(dataUrl, fileName))}
+              />
+              <ImportDocumentButton
+                onImport={(imported, fileName) => {
+                  setHtml(imported)
+                  setName((now) => now || fileName.slice(0, 150))
+                }}
               />
               <ImportHtmlDialog
                 onImport={handleImport}

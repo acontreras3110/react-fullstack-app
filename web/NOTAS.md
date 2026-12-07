@@ -443,3 +443,17 @@ Código: `feature/html-template/watermark.ts` y `WatermarkSection.tsx`.
 - **CSS de impresión**: Chromium repite los `position: fixed` en cada página.
 
 🔍 Pruébalo: ponla abajo a la derecha, genera un PDF de varias páginas y cambia la intensidad.
+## Extra · Importar Word / PDF ✅
+
+Código: `feature/html-template/importDocument.ts` y `ImportDocumentButton.tsx`.
+
+- **Proceso async en el componente**: `busy` bloquea el botón y `message` muestra el error o aviso. No se usa
+  TanStack Query porque no hay datos del servidor: todo pasa en el navegador.
+- ✅ `await import('mammoth')`: la librería se descarga solo al importar (code splitting).
+  ❌ `import mammoth from 'mammoth'` arriba: la pagarían todos al abrir la app.
+- Se confirma **después** de convertir: si el archivo falla, la plantilla actual no se toca.
+- `onImport` entrega el HTML al padre, que sigue siendo la única fuente de verdad.
+- Un PDF no tiene párrafos, solo letras con posición: se agrupan por altura y se separan por huecos.
+
+🔍 Pruébalo: importa un `.docx` con `{{nombre}}` y mira el panel de variables; mira en DevTools → Red cuándo
+se descargan las librerías.
