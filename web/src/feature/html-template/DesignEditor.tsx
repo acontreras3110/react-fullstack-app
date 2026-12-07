@@ -35,6 +35,8 @@ const DESIGN_CSS = `<style data-design-ui>
   [data-design-mark] > td, [data-design-mark] > th { outline: 1px dashed #6b8afd; outline-offset: -1px; }
   [no-print-layout] { display: none !important; }
   body[contenteditable] { outline: none; caret-color: #d0021b; }
+  img { cursor: pointer; }
+  img[data-design-selected] { outline: 3px solid #6b8afd; outline-offset: 1px; }
 </style>`
 
 const TABLE_PARENTS = new Set(['TABLE', 'TBODY', 'THEAD', 'TFOOT', 'TR', 'COLGROUP'])
@@ -52,6 +54,11 @@ export function DesignEditor({ html, onChange, ref, onFocus }: DesignEditorProps
   const [zoom, setZoom] = useState(0.75)
   const [height, setHeight] = useState(1056)
   const [format, setFormat] = useState<Format>({ bold: false, italic: false, underline: false })
+
+  // Imagen elegida con un clic. El nodo (del iframe) va en una ref; el estado guarda solo lo
+  // que se PINTA en la barra: su ancho en % (null = no hay imagen elegida).
+  const imageRef = useRef<HTMLImageElement | null>(null)
+  const [imageWidth, setImageWidth] = useState<number | null>(null)
 
   // "Latest ref": los listeners del iframe se registran UNA vez por carga; si leyeran
   // `onChange` directamente, usarían la versión de ese render (stale closure). Con una
@@ -111,6 +118,33 @@ export function DesignEditor({ html, onChange, ref, onFocus }: DesignEditorProps
     })
   }
 
+  const fitHeight = (doc: Document) => setHeight(Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight))
+
+  function selectImage(img: HTMLImageElement | null) {
+    imageRef.current?.removeAttribute('data-design-selected')
+    imageRef.current = img
+    img?.setAttribute('data-design-selected', '')
+    setImageWidth(img ? widthPercent(img) : null)
+  }
+
+  function resizeImage(percent: number) {
+    const img = imageRef.current
+    if (!img?.isConnected) return selectImage(null)
+    img.style.width = `${percent}%`
+    img.style.height = 'auto' // mantiene la proporción
+    img.removeAttribute('height')
+    setImageWidth(percent)
+    fitHeight(img.ownerDocument)
+    scheduleSync() // cambiar un estilo no dispara `input`
+  }
+
+  function removeImage() {
+    const img = imageRef.current
+    selectImage(null)
+    img?.remove()
+    scheduleSync()
+  }
+
   // Se ejecuta cada vez que el iframe termina de cargar (srcDoc nuevo).
   function handleLoad() {
     const doc = getDoc()
@@ -119,6 +153,16 @@ export function DesignEditor({ html, onChange, ref, onFocus }: DesignEditorProps
     doc.body.contentEditable = 'true'
     doc.body.spellcheck = false
     doc.addEventListener('input', scheduleSync)
+    selectImage(null) // documento nuevo: la imagen elegida ya no existe
+    // nodeName y no `instanceof`: el iframe tiene sus propios constructores.
+    doc.addEventListener('click', (e) => {
+      const target = e.target as Element
+      selectImage(target.nodeName === 'IMG' ? (target as HTMLImageElement) : null)
+    })
+    // Borrada con el teclado: ocultar la barra.
+    doc.addEventListener('input', () => {
+      if (imageRef.current && !imageRef.current.isConnected) selectImage(null)
+    })
     doc.addEventListener('selectionchange', updateFormat)
     doc.addEventListener('focusin', () => onFocusRef.current?.())
     setHeight(Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight))
@@ -202,6 +246,24 @@ export function DesignEditor({ html, onChange, ref, onFocus }: DesignEditorProps
         </label>
       </div>
 
+      {imageWidth !== null && (
+        <div className="image-size" role="toolbar" aria-label="Tamaño de la imagen">
+          <label>
+            Ancho de la imagen
+            <input type="range" min={5} max={100} value={imageWidth} onChange={(e) => resizeImage(Number(e.target.value))} />
+          </label>
+          <output>{imageWidth}%</output>
+          {[25, 50, 75, 100].map((p) => (
+            <button key={p} type="button" onClick={() => resizeImage(p)}>
+              {p}%
+            </button>
+          ))}
+          <button type="button" onClick={removeImage}>
+            Quitar imagen
+          </button>
+        </div>
+      )}
+
       <div className="preview-desk">
         <div className="preview-sheet" style={{ zoom }}>
           {/* Sin "allow-scripts": los <script> de la plantilla no corren. allow-same-origin:
@@ -218,6 +280,16 @@ export function DesignEditor({ html, onChange, ref, onFocus }: DesignEditorProps
       </div>
     </div>
   )
+}
+
+/** Ancho actual de la imagen respecto al bloque que la contiene (1-100). */
+function widthPercent(img: HTMLImageElement) {
+  let box = img.parentElement
+  while (box && box.clientWidth === 0) box = box.parentElement // un <span> en línea mide 0
+  if (!box) return 100
+  const style = img.ownerDocument.defaultView!.getComputedStyle(box)
+  const available = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+  return Math.min(100, Math.max(5, Math.round((img.offsetWidth / available) * 100)))
 }
 
 // Marca visualmente los bloques Handlebars (que en el DOM son comentarios invisibles).

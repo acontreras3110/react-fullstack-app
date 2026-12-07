@@ -70,6 +70,7 @@ export function fromDesignDocument(doc: Document, wasFullDocument: boolean): str
   // 1. Quitar todo lo que añadió la vista Diseño (estilos, etiquetas de bloque, marcas).
   root.querySelectorAll('[data-design-ui]').forEach((el) => el.remove())
   root.querySelectorAll('[data-design-mark]').forEach((el) => el.removeAttribute('data-design-mark'))
+  root.querySelectorAll('[data-design-selected]').forEach((el) => el.removeAttribute('data-design-selected'))
   const body = root.querySelector('body')
   body?.removeAttribute('contenteditable')
   body?.removeAttribute('spellcheck')

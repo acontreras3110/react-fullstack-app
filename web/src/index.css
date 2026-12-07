@@ -207,6 +207,21 @@ main {
   overflow-y: auto;
 }
 
+.image-size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 0.85rem;
+}
+
+.image-size label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .image-section {
   margin-top: 8px;
 }
