@@ -13,6 +13,7 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 import { blockLabel, decodeHbComment, fromDesignDocument, toDesignHtml } from './designDoc'
 import { alignImage, moveImage, type Align } from './imagePosition'
+import { insertPageBreak } from './pageBreak'
 
 // Lo que el padre puede pedirle a este componente (vía ref): insertar en el cursor.
 export type DesignEditorHandle = {
@@ -162,6 +163,15 @@ export function DesignEditor({ html, onChange, ref, onFocus }: DesignEditorProps
     scheduleSync()
   }
 
+  function addPageBreak() {
+    const doc = getDoc()
+    if (!doc) return
+    iframeRef.current?.contentWindow?.focus()
+    insertPageBreak(doc)
+    fitHeight(doc)
+    scheduleSync() // cambiar el DOM a mano no dispara `input`
+  }
+
   // Se ejecuta cada vez que el iframe termina de cargar (srcDoc nuevo).
   function handleLoad() {
     const doc = getDoc()
@@ -175,6 +185,12 @@ export function DesignEditor({ html, onChange, ref, onFocus }: DesignEditorProps
     doc.addEventListener('click', (e) => {
       const target = e.target as Element
       selectImage(target.nodeName === 'IMG' ? (target as HTMLImageElement) : null)
+      const pageBreak = target.closest('[data-page-break]')
+      if (pageBreak && window.confirm('¿Quitar este salto de página?')) {
+        pageBreak.remove()
+        fitHeight(doc)
+        scheduleSync()
+      }
     })
     // Borrada con el teclado: ocultar la barra.
     doc.addEventListener('input', () => {
@@ -255,8 +271,7 @@ export function DesignEditor({ html, onChange, ref, onFocus }: DesignEditorProps
           <FormatButton label="Alinear a la derecha" text="⯈" onClick={() => exec('justifyRight')} />
           <FormatButton label="Justificar" text="☰" onClick={() => exec('justifyFull')} />
           <span className="toolbar-sep" />
-          {/* `insertLineBreak` = <br> en el cursor (como Shift+Enter); Enter crea otro párrafo. */}
-          <FormatButton label="Salto de línea (Shift+Enter)" text="↵ Salto" onClick={() => exec('insertLineBreak')} />
+          <FormatButton label="Insertar salto de página" text="⤓ Salto de página" onClick={addPageBreak} />
         </div>
         <label>
           Zoom{' '}

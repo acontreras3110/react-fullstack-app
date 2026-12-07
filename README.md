@@ -99,7 +99,9 @@ interfaz y el editor de código. La hoja del documento sigue blanca, como saldr�
 - **Márgenes de la hoja** (`margins.ts`, `MarginsSection.tsx`): arriba, abajo, izquierda y derecha (0–5 cm).
   Se guardan en el HTML como `<style data-pdf-margins>` con `@page`, así valen en todas las páginas. Si el
   encabezado o el pie necesitan más alto que el margen, manda su alto. No sirven para un PDF importado como imagen.
-- **Salto de línea**: botón **↵ Salto** de la vista Diseño (o `Shift+Enter`); `Enter` crea un párrafo.
+- **Salto de página** (`pageBreak.ts`): botón **⤓ Salto de página** de la vista Diseño. Parte el párrafo en el
+  cursor; en pantalla se ve como una franja entre hojas y en el PDF empieza una hoja nueva. Clic en la franja
+  para quitarlo.
 - **Condiciones** (`ConditionForm.tsx`, `conditions.ts`): **Nueva condición** en el panel escribe
   `{{#ifEquals nota 1}}A{{else ifEquals nota 2}}B{{else}}C{{/ifEquals}}`. La vista previa del editor muestra
   todas las ramas; **Rellenar formulario** muestra solo la que corresponde al dato.
