@@ -415,6 +415,19 @@ main .variable-required[aria-pressed='true'] {
   border-radius: 8px;
 }
 
+/* Posición de la marca de agua: 3 x 3, como la hoja. */
+.position-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+main .position-grid button[aria-pressed='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
 .image-size {
   display: flex;
   flex-wrap: wrap;

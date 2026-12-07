@@ -91,6 +91,9 @@ interfaz y el editor de código. La hoja del documento sigue blanca, como saldr�
   como `<header data-pdf-header>` / `<footer data-pdf-footer>`. El PDF los repite en cada página, rellena sus
   comodines y numera con `<span class="pageNumber">` / `totalPages`. El margen se calcula según su alto.
   La vista previa no pagina: aparecen una sola vez. No heredan el estilo de `body`: usar `style` propio.
+- **Marca de agua** (`watermark.ts`, `WatermarkSection.tsx`): imagen con posición (3 × 3), tamaño e intensidad.
+  Es un bloque `position: fixed` en el HTML, que Chromium repite en todas las páginas del PDF (la vista
+  previa lo muestra una sola vez).
 - **Condiciones** (`ConditionForm.tsx`, `conditions.ts`): **Nueva condición** en el panel escribe
   `{{#ifEquals nota 1}}A{{else ifEquals nota 2}}B{{else}}C{{/ifEquals}}`. La vista previa del editor muestra
   todas las ramas; **Rellenar formulario** muestra solo la que corresponde al dato.

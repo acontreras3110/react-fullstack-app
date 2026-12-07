@@ -432,3 +432,14 @@ Código: `lib/theme.ts`, `App.tsx`, variables CSS en `index.css`.
 - Se aplica al cargar el módulo, antes del primer render, para que no parpadee.
 
 🔍 Pruébalo: cambia a oscuro, recarga y mira que se recuerda.
+
+## Extra · Marca de agua ✅
+
+Código: `feature/html-template/watermark.ts` y `WatermarkSection.tsx`.
+
+- **Sin estado propio**: `readWatermark(html)` (derivado con `useMemo`) pinta los controles y cada cambio
+  reescribe el HTML con `setHtml((now) => writeWatermark(now, next))`.
+- **Componente controlado**: recibe `watermark` y avisa con `onChange`.
+- **CSS de impresión**: Chromium repite los `position: fixed` en cada página.
+
+🔍 Pruébalo: ponla abajo a la derecha, genera un PDF de varias páginas y cambia la intensidad.

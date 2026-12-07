@@ -26,6 +26,7 @@ import { ExternalImagesWarning, ImageButton } from './ImageTools'
 import { findExternalImages, imageTag, MAX_TEMPLATE_CHARS, replaceImageUrl } from './images'
 import { ImportHtmlDialog, type ImportMode } from './ImportHtmlDialog'
 import { renderPreview } from './preview'
+import { readWatermark, writeWatermark } from './watermark'
 import { labelFromKey } from '../template/types'
 import { useTheme } from '../../lib/theme'
 import type { TemplateInput } from '../templates/api'
@@ -92,6 +93,8 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
 
   // También DERIVADO del html: al sustituir la imagen, el aviso desaparece solo.
   const externalImages = useMemo(() => findExternalImages(deferredHtml), [deferredHtml])
+
+  const watermark = useMemo(() => readWatermark(html), [html]) // DERIVADO
 
   // La vista previa solo se calcula si se está mostrando.
   const preview = useMemo(
@@ -209,6 +212,8 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
           onToggleRequired={(key) => setRequiredByKey((prev) => ({ ...prev, [key]: !(prev[key] ?? true) }))}
           onInsert={handleInsert}
           insertDisabled={view === 'preview'}
+          watermark={watermark}
+          onWatermarkChange={(next) => setHtml((now) => writeWatermark(now, next))}
           hasHeader={hasPart(html, 'header')}
           hasFooter={hasPart(html, 'footer')}
           onTogglePart={(part) => setHtml((now) => (hasPart(now, part) ? removePart(now, part) : addPart(now, part)))}

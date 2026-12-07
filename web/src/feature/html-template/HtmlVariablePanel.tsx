@@ -9,6 +9,8 @@ import { ConditionForm } from './ConditionForm'
 import type { Part } from './headerFooter'
 import { imageTag } from './images'
 import { ImageButton } from './ImageTools'
+import type { Watermark } from './watermark'
+import { WatermarkSection } from './WatermarkSection'
 
 type HtmlVariablePanelProps = {
   variables: DetectedVariable[]
@@ -19,6 +21,8 @@ type HtmlVariablePanelProps = {
   hasHeader: boolean // DERIVADOS del html: el padre los calcula, aquí no se guardan
   hasFooter: boolean
   onTogglePart: (part: Part) => void
+  watermark: Watermark | null
+  onWatermarkChange: (next: Watermark | null) => void
 }
 
 export function HtmlVariablePanel({
@@ -30,6 +34,8 @@ export function HtmlVariablePanel({
   hasHeader,
   hasFooter,
   onTogglePart,
+  watermark,
+  onWatermarkChange,
 }: HtmlVariablePanelProps) {
   const [query, setQuery] = useState('')
   const [newKey, setNewKey] = useState('')
@@ -139,6 +145,8 @@ export function HtmlVariablePanel({
           </button>
         </div>
       </details>
+
+      <WatermarkSection watermark={watermark} onChange={onWatermarkChange} />
 
       <ConditionForm
         variableKeys={variables.filter((v) => v.kind === 'value').map((v) => v.key)}
