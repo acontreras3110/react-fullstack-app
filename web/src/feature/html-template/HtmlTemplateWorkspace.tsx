@@ -248,7 +248,7 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
                   value={html}
                   onChange={setHtml}
                   extensions={codeExtensions}
-                  theme="dark"
+                  theme="light"
                   height="calc(100vh - 190px)"
                   onCreateEditor={(cmView) => {
                     codeViewRef.current = cmView

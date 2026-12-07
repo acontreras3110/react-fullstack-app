@@ -38,8 +38,8 @@ export function ConditionForm({ variableKeys, onInsert, disabled = false }: Cond
   }
 
   return (
-    <details className="condition-form">
-      <summary>Nueva condición (si / si no)</summary>
+    <details className="panel-card condition-form">
+      <summary>🔀 Condición (si / si no)</summary>
       <form className="variable-form" onSubmit={handleSubmit}>
         <label>
           Variable

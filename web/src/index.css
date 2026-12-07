@@ -1,26 +1,88 @@
+/* Tema claro: fondo suave, tarjetas blancas y un solo color de acento. */
 :root {
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
-  color-scheme: light dark;
-  --border: #8885;
-  --panel: #8881;
-  --accent: #6b8afd;
+  color-scheme: light;
+  color: #1f2937;
+  --bg: #f4f6fb;
+  --card: #fff;
+  --border: #dbe1ec;
+  --panel: #f5f7fc;
+  --accent: #4f46e5;
+  --accent-soft: #eef0ff;
+  --danger: #d92d20;
 }
 
 body {
   margin: 0;
+  background: var(--bg);
 }
 
 main {
   margin: 0 auto;
-  padding: 12px 16px;
+  padding: 14px 20px;
+}
+
+/* Controles. Con `main` delante para no tocar las herramientas de desarrollo. */
+main button {
+  font: inherit;
+  font-size: 0.87rem;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: inherit;
+  cursor: pointer;
+}
+
+main button:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+main button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+main button.primary,
+main button[type='submit'].primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+main button.primary:hover:not(:disabled) {
+  background: #4338ca;
+}
+
+main input:not([type='range'], [type='checkbox'], [type='file']),
+main select,
+main textarea {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: inherit;
+}
+
+main :is(input, select, textarea, button, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+main input[type='range'] {
+  accent-color: var(--accent);
 }
 
 .error {
-  color: #e5484d;
+  color: var(--danger);
 }
 
 .muted {
-  opacity: 0.65;
+  color: #667085;
 }
 
 /* ---------- Cabecera ---------- */
@@ -44,8 +106,8 @@ main {
 /* ---------- Layout: panel | editor ---------- */
 .html-workspace {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 16px;
   align-items: start;
 }
 
@@ -74,20 +136,12 @@ main {
   gap: 4px;
 }
 
-.view-tabs button,
-.design-format button {
-  padding: 4px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
-
-.view-tabs button[aria-pressed='true'],
-.design-format button[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--accent) 30%, transparent);
+main .view-tabs button[aria-pressed='true'],
+main .design-format button[aria-pressed='true'] {
+  background: var(--accent-soft);
   border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .code-error {
@@ -164,8 +218,7 @@ main {
 }
 
 .design-format button {
-  min-width: 32px;
-  padding: 3px 8px;
+  min-width: 36px;
 }
 
 .toolbar-sep {
@@ -179,8 +232,9 @@ main {
   height: calc(100vh - 230px);
   overflow: auto;
   padding: 16px;
-  background: #5c5f66;
-  border-radius: 8px;
+  background: #e4e8f1;
+  border: 1px solid var(--border);
+  border-radius: 12px;
   box-sizing: border-box;
 }
 
@@ -189,7 +243,7 @@ main {
   width: 8.5in;
   margin: 0 auto;
   background: #fff;
-  box-shadow: 0 4px 16px #0006;
+  box-shadow: 0 4px 18px #1f293726;
 }
 
 .preview-sheet iframe {
@@ -199,117 +253,78 @@ main {
   background: #fff;
 }
 
-/* ---------- Panel de variables ---------- */
+/* ---------- Panel lateral: una tarjeta plegable por tarea ---------- */
 .variable-panel {
   position: sticky;
   top: 8px;
-  max-height: calc(100vh - 16px); /* con la condición abierta se desplaza dentro del panel */
+  max-height: calc(100vh - 16px);
   overflow-y: auto;
-}
-
-.image-size {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 0;
-  font-size: 0.85rem;
-}
-
-.image-size label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.image-section {
-  margin-top: 8px;
-}
-
-.condition-form {
-  margin-top: 8px;
-  font-size: 0.85rem;
-}
-
-.condition-form summary {
-  cursor: pointer;
-  margin-bottom: 6px;
-}
-
-.condition-form label,
-.condition-form fieldset {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 10px;
 }
 
-.condition-form fieldset {
-  margin: 0;
-  padding: 6px;
-  min-width: 0;
+.panel-card {
+  flex-shrink: 0;
+  background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 12px;
+  padding: 0 12px;
 }
 
-.variable-panel h2 {
-  font-size: 1rem;
-  margin: 4px 0 8px;
+.panel-card[open] {
+  padding-bottom: 12px;
+}
+
+.panel-card summary {
+  padding: 12px 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.count {
+  margin-left: 4px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.75rem;
 }
 
 .variable-search {
   width: 100%;
   box-sizing: border-box;
   margin-bottom: 8px;
-  padding: 4px 6px;
 }
 
 /* Caja scrolleable: altura máxima + overflow auto. */
 .variable-list {
   list-style: none;
-  margin: 0 0 12px;
-  padding: 4px;
-  max-height: 50vh;
+  margin: 0;
+  padding: 0;
+  max-height: 42vh;
   overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: 8px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-}
-
-.variable-list:empty {
-  display: none;
+  gap: 6px;
 }
 
 .variable-list li {
   display: flex;
   align-items: stretch;
-  gap: 4px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
-.variable-insert {
+main .variable-insert {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 4px 8px;
-  border: 1px solid transparent;
-  border-radius: 6px;
   background: var(--panel);
-  color: inherit;
   text-align: left;
-  cursor: pointer;
-  font-size: 0.82rem;
-}
-
-.variable-insert:hover:not(:disabled) {
-  border-color: var(--accent);
-}
-
-.variable-insert:disabled {
-  cursor: default;
 }
 
 .variable-label,
@@ -325,45 +340,76 @@ main {
   opacity: 0.7;
 }
 
-.variable-required {
-  width: 28px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-  font-weight: bold;
+main .variable-required {
+  width: 92px;
+  padding: 4px;
+  border-radius: 99px;
+  font-size: 0.72rem;
+  color: #667085;
 }
 
-.variable-required[aria-pressed='true'] {
-  color: #e5484d;
-  border-color: #e5484d;
+main .variable-required[aria-pressed='true'] {
+  color: var(--danger);
+  border-color: #fecdca;
+  background: #fef3f2;
 }
 
 .legend {
-  margin: -6px 0 12px;
-  font-size: 0.75rem;
+  margin: 8px 0 12px;
+  font-size: 0.78rem;
 }
 
 .variable-form {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 8px;
-  background: var(--panel);
-  border-radius: 8px;
   font-size: 0.85rem;
 }
 
 .variable-form h3 {
   margin: 0;
-  font-size: 0.9rem;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 0.88rem;
 }
 
 .variable-form p {
   margin: 0;
 }
 
+.condition-form label,
+.condition-form fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.condition-form fieldset {
+  margin: 0;
+  padding: 8px;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.image-size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  background: var(--accent-soft);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 0.85rem;
+}
+
+.image-size label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 /* ---------- Importar HTML ---------- */
 .import-dialog {
   width: min(720px, 90vw);
@@ -401,10 +447,11 @@ main {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 10px;
-  padding: 8px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 12px;
 }
 
 .template-bar select {
@@ -429,29 +476,25 @@ main {
   opacity: 1;
 }
 
-button.primary {
-  font-weight: 600;
-}
 
 /* ---------- Pestañas de página + formulario dinámico (paso 5) ---------- */
 .page-tabs {
   display: flex;
-  gap: 4px;
-  margin-bottom: 8px;
+  gap: 6px;
+  margin-bottom: 12px;
 }
 
-.page-tabs button {
-  padding: 6px 14px;
-  border: 1px solid var(--border);
-  border-radius: 6px 6px 0 0;
+main .page-tabs button {
+  padding: 8px 18px;
+  border-radius: 99px;
 }
 
-.page-tabs button[aria-pressed='true'] {
-  border-bottom-color: transparent;
+main .page-tabs button[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
   font-weight: 600;
-  outline: 2px solid var(--accent);
 }
-
 .fill-layout {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -463,6 +506,14 @@ button.primary {
   .fill-layout {
     grid-template-columns: 1fr;
   }
+}
+
+/* El formulario, en su tarjeta. */
+.fill-layout > :first-child {
+  padding: 4px 18px 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
 }
 
 .form-grid {

@@ -44,93 +44,101 @@ export function HtmlVariablePanel({
 
   return (
     <aside className="variable-panel">
-      <h2>
-        Variables <span className="muted">({variables.length}{lists > 0 && `, ${lists} lista(s)`})</span>
-      </h2>
+      <details className="panel-card" open>
+        <summary>
+          🏷️ Variables{' '}
+          <span className="count">
+            {variables.length}
+            {lists > 0 && ` · ${lists} lista(s)`}
+          </span>
+        </summary>
 
-      <input
-        type="search"
-        className="variable-search"
-        placeholder="Buscar…"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
-
-      {variables.length === 0 && <p className="muted">El HTML no tiene comodines.</p>}
-
-      <ul className="variable-list">
-        {visible.map((v) => (
-          <li key={v.key}>
-            <button
-              type="button"
-              className="variable-insert"
-              disabled={insertDisabled}
-              onClick={() => onInsert(v.kind === 'value' ? `{{${v.key}}}` : eachSnippet(v.key, v.fields))}
-              title="Insertar en el cursor del editor"
-            >
-              <span className="variable-label">
-                {v.kind === 'list' ? '☰ ' : ''}
-                {v.key}
-              </span>
-              {v.kind === 'list' && (
-                <code className="variable-key">
-                  {v.fields.length > 0 ? v.fields.join(', ') : 'sin campos'}
-                </code>
-              )}
-            </button>
-            <button
-              type="button"
-              className="variable-required"
-              aria-pressed={isRequired(v.key)}
-              onClick={() => onToggleRequired(v.key)}
-              title={isRequired(v.key) ? 'Obligatoria (clic: opcional)' : 'Opcional (clic: obligatoria)'}
-            >
-              {isRequired(v.key) ? '*' : '○'}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <p className="muted legend">* obligatoria · ○ opcional · ☰ lista ({'{{#each}}'})</p>
-
-      {/* Crear un comodín nuevo = escribirlo en el HTML. Aparece en la lista solo
-          (porque la lista se DERIVA del HTML). */}
-      <form
-        className="variable-form"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (!validKey) return
-          onInsert(`{{${cleanKey}}}`)
-          setNewKey('')
-        }}
-      >
-        <h3>Nuevo comodín</h3>
-        <input value={newKey} onChange={(e) => setNewKey(e.target.value)} placeholder="numero-poliza" />
-        {cleanKey !== '' && !validKey && <p className="error">Letras, números, "_" o "-"; empieza por letra</p>}
-        <button type="submit" disabled={!validKey || insertDisabled}>
-          Insertar en el cursor
-        </button>
-      </form>
-
-      <section className="variable-form image-section">
-        <h3>Imagen</h3>
-        <p className="muted">Se guarda dentro del HTML (base64) y sale en el PDF.</p>
-        <ImageButton
-          label="Cargar imagen e insertar"
-          disabled={insertDisabled}
-          onPick={(dataUrl, fileName) => onInsert(imageTag(dataUrl, fileName))}
+        <input
+          type="search"
+          className="variable-search"
+          placeholder="Buscar variable…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
         />
-      </section>
 
-      <section className="variable-form image-section">
-        <h3>Encabezado y pie</h3>
-        <p className="muted">Se repiten en cada página del PDF. Edita su texto en Diseño.</p>
-        <button type="button" onClick={() => onTogglePart('header')}>
-          {hasHeader ? 'Quitar encabezado' : 'Agregar encabezado'}
-        </button>
-        <button type="button" onClick={() => onTogglePart('footer')}>
-          {hasFooter ? 'Quitar pie de página' : 'Agregar pie con número de página'}
-        </button>
-      </section>
+        {variables.length === 0 && <p className="muted">El documento todavía no tiene variables.</p>}
+
+        <ul className="variable-list">
+          {visible.map((v) => (
+            <li key={v.key}>
+              <button
+                type="button"
+                className="variable-insert"
+                disabled={insertDisabled}
+                onClick={() => onInsert(v.kind === 'value' ? `{{${v.key}}}` : eachSnippet(v.key, v.fields))}
+                title="Insertar en el cursor del editor"
+              >
+                <span className="variable-label">
+                  {v.kind === 'list' ? '☰ ' : ''}
+                  {v.key}
+                </span>
+                {v.kind === 'list' && (
+                  <code className="variable-key">{v.fields.length > 0 ? v.fields.join(', ') : 'sin campos'}</code>
+                )}
+              </button>
+              <button
+                type="button"
+                className="variable-required"
+                aria-pressed={isRequired(v.key)}
+                onClick={() => onToggleRequired(v.key)}
+                title={isRequired(v.key) ? 'Clic para hacerla opcional' : 'Clic para hacerla obligatoria'}
+              >
+                {isRequired(v.key) ? 'Obligatoria' : 'Opcional'}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="muted legend">Clic en una variable para insertarla en el documento.</p>
+
+        {/* Crear un comodín nuevo = escribirlo en el HTML. Aparece en la lista solo
+            (porque la lista se DERIVA del HTML). */}
+        <form
+          className="variable-form"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!validKey) return
+            onInsert(`{{${cleanKey}}}`)
+            setNewKey('')
+          }}
+        >
+          <h3>Nueva variable</h3>
+          <input value={newKey} onChange={(e) => setNewKey(e.target.value)} placeholder="numero-poliza" />
+          {cleanKey !== '' && !validKey && <p className="error">Letras, números, "_" o "-"; empieza por letra</p>}
+          <button type="submit" className="primary" disabled={!validKey || insertDisabled}>
+            Insertar en el cursor
+          </button>
+        </form>
+      </details>
+
+      <details className="panel-card image-section">
+        <summary>🖼️ Imagen</summary>
+        <div className="variable-form">
+          <p className="muted">Pon el cursor en el documento y elige un archivo.</p>
+          <ImageButton
+            label="Cargar imagen e insertar"
+            disabled={insertDisabled}
+            onPick={(dataUrl, fileName) => onInsert(imageTag(dataUrl, fileName))}
+          />
+        </div>
+      </details>
+
+      <details className="panel-card">
+        <summary>📄 Encabezado y pie</summary>
+        <div className="variable-form">
+          <p className="muted">Se repiten en cada página del PDF. Edita su texto en Diseño.</p>
+          <button type="button" onClick={() => onTogglePart('header')}>
+            {hasHeader ? 'Quitar encabezado' : 'Agregar encabezado'}
+          </button>
+          <button type="button" onClick={() => onTogglePart('footer')}>
+            {hasFooter ? 'Quitar pie de página' : 'Agregar pie con número de página'}
+          </button>
+        </div>
+      </details>
 
       <ConditionForm
         variableKeys={variables.filter((v) => v.kind === 'value').map((v) => v.key)}
