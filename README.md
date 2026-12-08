@@ -140,6 +140,9 @@ react-fullstack-app/
 ├── docker-compose.yml          db (Postgres) + migrate + api
 ├── CLAUDE.md                   plan por pasos y decisiones de diseño
 ├── postman/                    colección Postman (todos los endpoints + tests)
+├── .claude/                    agentes de Claude Code (ver «Agentes de Claude Code»)
+│   ├── agents/                 Explore · implementador · revisor
+│   └── skills/                 orquestar · revisar
 │
 ├── api/                        ── SERVIDOR (Next.js) ──
 │   ├── Dockerfile              imagen con Chromium (Playwright)
@@ -348,6 +351,44 @@ Configurados en `.claude/`. Se cargan al abrir la sesión en la carpeta del repo
 |---|---|---|
 | Skill `orquestar` | Un líder planea y revisa; `Explore` lee y `implementador` escribe | Tareas grandes |
 | Skill `revisar` | Corre las pruebas y lanza `revisor` (solo lectura), que intenta romper los cambios | Al escribir `/revisar` |
+
+```mermaid
+flowchart TB
+  U([Usuario])
+
+  subgraph ORQ["Skill orquestar · desarrollar"]
+    L1["Líder<br/>planea, reparte y revisa"]
+    E["Explore · Haiku<br/>solo lectura"]
+    I["implementador · Sonnet<br/>escribe código y docs"]
+    L1 -->|pregunta| E
+    E -->|conclusiones| L1
+    L1 -->|encargo| I
+    I -->|informe| L1
+  end
+
+  subgraph REV["Skill revisar · probar"]
+    L2["Líder<br/>corre tipos, lint y tests"]
+    R["revisor · Opus<br/>solo lectura, intenta romperlo"]
+    V["Líder<br/>comprueba cada hallazgo"]
+    L2 -->|diff| R
+    R -->|hallazgos| V
+  end
+
+  U -->|tarea grande| L1
+  U -->|"/revisar"| L2
+  L1 -->|resultado| U
+  V -->|informe| U
+  U -.->|elige qué corregir| L1
+```
+
+| Agente | Modelo | Herramientas | Definición |
+|---|---|---|---|
+| `Explore` | Haiku | Leer y buscar | `.claude/agents/Explore.md` |
+| `implementador` | Sonnet | Leer, escribir y terminal | `.claude/agents/implementador.md` |
+| `revisor` | Opus | Leer y buscar | `.claude/agents/revisor.md` |
+
+El **líder** es la sesión principal: no es un agente aparte. Las preguntas y los cambios pequeños los hace
+directo, sin agentes. `implementador` no hace commit ni push, y `revisor` no corrige nada.
 
 ---
 
