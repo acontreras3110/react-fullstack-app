@@ -19,7 +19,7 @@ import { log } from "./logger";
  * Segunda capa (paso 6): Playwright renderiza sin JS y sin red.
  */
 const DROP_ELEMENTS = new Set(["script", "iframe", "frame", "frameset", "object", "embed", "applet", "base", "link", "noscript"]);
-const VOID_ELEMENTS = new Set(["base", "link", "embed", "meta"]);
+const VOID_ELEMENTS = new Set(["base", "link", "embed", "frame", "meta"]);
 const BAD_URL = /^(javascript|vbscript|data:text\/html)/i;
 
 function isBadAttribute(name: string, value: string): boolean {
@@ -34,17 +34,87 @@ type Cut = { start: number; end: number; replacement: string };
 
 export const sanitizeTemplateHtml = (html: string): string => sanitizeWithStats(html).html;
 
+const MAX_PASSES = 10;
+
 /** Igual, contando lo quitado (para el log al guardar). `tags` solo lleva nombres de la lista negra. */
 export function sanitizeWithStats(html: string) {
+  let out = html;
+  let elements = 0;
+  let attributes = 0;
+  const tags = new Set<string>();
+  // Se repite hasta que no cambie nada: al cortar, los trozos que quedan pueden juntarse y
+  // formar una etiqueta nueva ("<<link>script>" -> "<script>").
+  for (let i = 0; i < MAX_PASSES; i++) {
+    // htmlparser2 lee "<![CDATA[" hasta "]]>"; el navegador (en HTML) cierra en el primer ">"
+    // y ejecutaría lo que hubiera detrás. Se quita el delimitador.
+    const pass = sanitizePass(out.replace(/<!\[CDATA\[/g, ""));
+    if (pass.html === out) return { html: out, elements, tags: [...tags], attributes };
+    out = pass.html;
+    elements += pass.tags.length;
+    attributes += pass.attributes;
+    pass.tags.forEach((t) => tags.add(t));
+  }
+  throw new HttpError(422, "El HTML no se puede sanear", "html_no_saneable");
+}
+
+function sanitizePass(html: string) {
   const cuts: Cut[] = [];
   const tags: string[] = [];
   let attributes = 0;
   // Elemento que se está cortando entero (p. ej. <script>...</script>). Se anota el tipo
   // explícito: TS no "ve" que los callbacks lo modifican y lo estrecharía a `null`.
   let dropping = null as { name: string; start: number; depth: number } | null;
+  // <form> dentro de otro <form>: htmlparser2 lo ignora (no llega a onopentag), pero dentro
+  // de <svg> el navegador sí lo crea con sus atributos.
+  let ignored = null as { start: number; bad: number } | null;
+  let reported = false;
+  let ended = false;
 
-  const parser = new Parser(
+  const cutIgnored = (end: number) => {
+    if (ignored?.bad && !dropping) {
+      attributes += ignored.bad;
+      cuts.push({ start: ignored.start, end, replacement: "" });
+    }
+    ignored = null;
+  };
+
+  // htmlparser2 deja startIndex desfasado tras un cierre como "</div >": se fija con la
+  // posición exacta del tokenizer para que los cortes empiecen justo en el "<".
+  class PositionedParser extends Parser {
+    override onopentagname(start: number, endIndex: number) {
+      this.startIndex = start - 1;
+      reported = false;
+      super.onopentagname(start, endIndex);
+      ignored = reported ? null : { start: start - 1, bad: 0 };
+    }
+    override onopentagend(endIndex: number) {
+      cutIgnored(endIndex);
+      super.onopentagend(endIndex);
+    }
+    override onselfclosingtag(endIndex: number) {
+      cutIgnored(endIndex);
+      super.onselfclosingtag(endIndex);
+    }
+    override onclosetag(start: number, endIndex: number) {
+      this.startIndex = start - 2;
+      super.onclosetag(start, endIndex);
+      // `</p a="><x y='">`: htmlparser2 cierra en el primer ">" y el navegador respeta las
+      // comillas. Se quita esa basura para que ambos lean lo mismo.
+      const gt = html.indexOf(">", endIndex);
+      const alreadyCut = (cuts[cuts.length - 1]?.end ?? -1) >= endIndex;
+      if (gt === -1 || dropping || alreadyCut) return;
+      if (/["'<]/.test(html.slice(endIndex, gt))) cuts.push({ start: endIndex, end: gt - 1, replacement: "" });
+    }
+  }
+
+  const parser = new PositionedParser(
     {
+      onopentagname() {
+        reported = true;
+      },
+      onattribute(name, value) {
+        if (ignored && isBadAttribute(name, value)) ignored.bad++;
+      },
       onopentag(name, attribs) {
         const start = parser.startIndex;
         const end = parser.endIndex;
@@ -74,8 +144,20 @@ export function sanitizeWithStats(html: string) {
       onclosetag(name, isImplied) {
         if (!dropping || name !== dropping.name) return;
         if (--dropping.depth > 0) return;
-        // Cierre implícito (falta </script>): cortar hasta el final del documento.
-        const end = isImplied ? html.length - 1 : parser.endIndex;
+        // Nunca se cerró (falta </script>, <object> suelto): se corta hasta el final, abajo.
+        // Su contenido no se ha saneado, así que no se puede conservar.
+        if (ended) return;
+        let end: number;
+        if (!isImplied) {
+          // "</script x>": endIndex apunta al final del nombre, no al ">".
+          const gt = html.indexOf(">", parser.endIndex);
+          end = gt === -1 ? html.length - 1 : gt;
+        } else if (parser.startIndex === dropping.start) {
+          end = parser.endIndex; // <object/> dentro de <svg>
+        } else {
+          // Lo cierra otra etiqueta (p. ej. </div>): se corta hasta justo antes y se sigue saneando.
+          end = parser.startIndex - 1;
+        }
         cuts.push({ start: dropping.start, end, replacement: "" });
         dropping = null;
       },
@@ -83,6 +165,7 @@ export function sanitizeWithStats(html: string) {
     { decodeEntities: true },
   );
   parser.write(html);
+  ended = true;
   parser.end();
   if (dropping) cuts.push({ start: dropping.start, end: html.length - 1, replacement: "" });
 
@@ -91,7 +174,7 @@ export function sanitizeWithStats(html: string) {
   for (const c of cuts.sort((a, b) => b.start - a.start)) {
     out = out.slice(0, c.start) + c.replacement + out.slice(c.end + 1);
   }
-  return { html: out, elements: tags.length, tags: [...new Set(tags)], attributes };
+  return { html: out, tags, attributes };
 }
 
 /**
