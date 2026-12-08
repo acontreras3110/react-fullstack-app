@@ -72,6 +72,8 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
   const [requiredByKey, setRequiredByKey] = useState<Record<string, boolean>>(() => requiredMap(initial))
   // BASE = última versión que la API confirmó. Comparar contra ella da "sin guardar".
   const [saved, setSaved] = useState(initial)
+  // Texto escrito en Diseño que aún no llegó a `html` (debounce): también es "sin guardar".
+  const [designPending, setDesignPending] = useState(false)
 
   const theme = useTheme()
   const save = useSaveTemplate()
@@ -119,6 +121,7 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
   const isRequired = (key: string) => requiredByKey[key] ?? true
   const savedRequired = requiredMap(saved)
   const isDirty =
+    designPending ||
     name !== saved.name ||
     toPath(folder) !== (saved.folder ?? '') ||
     html !== saved.html ||
@@ -133,22 +136,39 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
     return () => window.removeEventListener('beforeunload', warn)
   }, [isDirty])
 
+  // Todo cambio que no viene de los editores (panel, imágenes, servidor) pasa por aquí.
+  // ❌ setHtml directo con texto pendiente en Diseño: uno de los dos cambios se perdía.
+  // ✅ Primero flush (hace su setHtml) y luego el cambio con updater, que ya recibe lo escrito.
+  function editHtml(change: (now: string) => string) {
+    designRef.current?.flush()
+    setHtml(change)
+  }
+
+  // Importar: documento NUEVO. Lo pendiente del anterior se descarta.
+  function replaceHtml(next: string) {
+    designRef.current?.replace(next)
+    setHtml(next)
+  }
+
   function guardedOpen(id: number | null) {
     if (id === templateId && id !== null) return
+    designRef.current?.flush() // si cancelas el aviso, lo escrito ya está en `html`
     if (isDirty && !window.confirm('Hay cambios sin guardar. ¿Descartarlos?')) return
     onOpen(id)
   }
 
   function handleSave() {
+    // ❌ `html` a secas: no incluye lo escrito en Diseño hace menos de 300 ms.
+    const latest = designRef.current?.flush() ?? html
     // ❌ Usar `variables` (del valor DIFERIDO): puede ir 1 tecla por detrás del html.
     // ✅ Analizar el html ACTUAL en el momento de guardar (evento = valor fresco).
-    const current = analyzeTemplate(html)
+    const current = analyzeTemplate(latest)
     if (!current.ok) return
     const labels = Object.fromEntries(saved.variables.map((v) => [v.key, v.label]))
     const input: TemplateInput = {
       name: name.trim(),
       folder: toPath(folder),
-      html,
+      html: latest,
       variables: current.variables.map((v) => ({
         key: v.key,
         label: labels[v.key] ?? labelFromKey(v.key),
@@ -168,7 +188,7 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
           // El servidor pudo quitar <script>/on*: mostrar lo REALMENTE guardado...
           // ...pero solo si no seguiste escribiendo mientras viajaba la petición.
           // Updater funcional: recibe el html ACTUAL (no el del closure, que es viejo).
-          setHtml((now) => (now === input.html ? result.html : now))
+          editHtml((now) => (now === input.html ? result.html : now))
           setName((now) => (now === input.name ? result.name : now))
         },
       },
@@ -195,7 +215,7 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
   }
 
   function handleImport(imported: string, mode: ImportMode) {
-    if (mode === 'replace') setHtml(imported)
+    if (mode === 'replace') replaceHtml(imported)
     else handleInsert(imported)
   }
 
@@ -224,14 +244,14 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
           onInsert={handleInsert}
           insertDisabled={view === 'preview'}
           pageSize={readPageSize(html)}
-          onPageSizeChange={(next) => setHtml((now) => writePageSize(now, next))}
+          onPageSizeChange={(next) => editHtml((now) => writePageSize(now, next))}
           margins={margins}
-          onMarginsChange={(next) => setHtml((now) => writeMargins(now, next))}
+          onMarginsChange={(next) => editHtml((now) => writeMargins(now, next))}
           watermark={watermark}
-          onWatermarkChange={(next) => setHtml((now) => writeWatermark(now, next))}
+          onWatermarkChange={(next) => editHtml((now) => writeWatermark(now, next))}
           hasHeader={hasPart(html, 'header')}
           hasFooter={hasPart(html, 'footer')}
-          onTogglePart={(part) => setHtml((now) => (hasPart(now, part) ? removePart(now, part) : addPart(now, part)))}
+          onTogglePart={(part) => editHtml((now) => (hasPart(now, part) ? removePart(now, part) : addPart(now, part)))}
         />
 
         <section className="editor-area">
@@ -251,7 +271,7 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
               />
               <ImportDocumentButton
                 onImport={(imported, fileName) => {
-                  setHtml(imported)
+                  replaceHtml(imported)
                   setName((now) => now || fileName.slice(0, 150))
                 }}
               />
@@ -264,7 +284,7 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
           {error && <p className="error code-error">⚠️ {error}</p>}
           <ExternalImagesWarning
             urls={externalImages}
-            onReplace={(url, dataUrl) => setHtml((now) => replaceImageUrl(now, url, dataUrl))}
+            onReplace={(url, dataUrl) => editHtml((now) => replaceImageUrl(now, url, dataUrl))}
           />
 
           <div className={`editor-panes ${view === 'split' ? 'split' : ''}`}>
@@ -289,6 +309,7 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
                 ref={designRef}
                 html={html}
                 onChange={setHtml}
+                onPendingChange={setDesignPending}
                 onFocus={() => (lastFocusedRef.current = 'design')}
               />
             )}

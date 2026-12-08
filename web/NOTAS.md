@@ -507,3 +507,26 @@ Código: `keepContainers` en `feature/html-template/DesignEditor.tsx`.
 - Las hojas vacías ya guardadas no se borran solas: se quitan en la vista Código.
 
 🔍 Pruébalo: escribe debajo de la tabla, pulsa Enter y mira en Código que solo aparece un `<br>`.
+
+
+## Corrección · Cambios perdidos en Diseño, fragmentos y listas ✅
+
+Código: `DesignEditor.tsx`, `HtmlTemplateWorkspace.tsx`, `designDoc.ts`, `analyze.ts`.
+
+- **Debounce con `flush`**: ❌ durante 300 ms lo escrito vivía solo en el iframe; un cambio del panel lo
+  pisaba (o al revés) y cambiar de vista lo perdía. ✅ `flush()` lo emite antes de un cambio externo, al
+  guardar o abrir otra, al perder el foco y al desmontar. Sin nada pendiente, no emite.
+- `editHtml` = `flush` + `setHtml(updater)`: las dos actualizaciones se encolan y el cambio se aplica sobre
+  lo recién escrito. Importar usa `replace`: descarta lo pendiente y recarga ya.
+- **Iframe viejo** (los 400 ms antes de recargar): se bloquea la edición; un comodín insertado ahí se
+  aplica al terminar de cargar.
+- **`useLayoutEffect`**: su cleanup corre con el iframe todavía en el DOM; el de `useEffect`, ya no.
+- «● Sin guardar» aparece desde la primera tecla (`onPendingChange`).
+- **Fragmentos sin `<html>`**: se abre `<body>` antes de cargarlos; ya no se pierden los
+  `<style>`/`<meta>`/`<title>` iniciales ni un `{{#if}}` inicial.
+- `{{#if cob}}{{#each cob}}`: `cob` es lista (igual que la API).
+- Saneado de la API: un `<frame>`, o un `<object>` que cierra su contenedor (`</div>`), ya no borra el resto
+  del documento. Un `<object>` o `<script>` que nunca se cierra sí corta hasta el final (no se puede sanear).
+
+🔍 Pruébalo: escribe en Diseño y cambia el tamaño de hoja o pulsa «Código» al instante: el texto sigue ahí.
+💡 Si Vite en Docker no refleja un cambio hecho desde Windows: `docker restart react-fullstack-web`.

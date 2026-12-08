@@ -15,10 +15,12 @@
 
 const HB_COMMENT_PREFIX = 'hb:'
 
-// Trozos del HTML que NO se tocan: comentarios, <script>, <style> y etiquetas (<td ...>).
-// Así nunca modificamos un {{...}} que esté dentro de un atributo o de un estilo.
+// Trozos del HTML que NO se tocan: comentarios, <script>, <style>, <title> y etiquetas (<td ...>).
+// Así nunca modificamos un {{...}} que esté dentro de un atributo, un estilo o el título
+// (en <title> no caben elementos: un chip quedaría guardado como texto).
 // (split con grupo de captura: los separadores quedan en las posiciones impares.)
-const UNTOUCHABLE = /(<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<[^>]*>)/gi
+const UNTOUCHABLE =
+  /(<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<title\b[\s\S]*?<\/title>|<[^>]*>)/gi
 
 // {{{triple}}} o {{doble}} (lazy: hasta el primer cierre).
 const MUSTACHE = /\{\{\{[\s\S]*?\}\}\}|\{\{[\s\S]*?\}\}/g
@@ -52,12 +54,25 @@ function protect(mustache: string): string {
     : chipHtml(mustache)
 }
 
-/** Plantilla -> HTML listo para cargar en el iframe editable. */
-export function toDesignHtml(template: string): string {
-  return template
+/** ¿Documento completo (<html>) o solo un fragmento? */
+export const isFullDocument = (template: string) => /<html[\s>]/i.test(template)
+
+/** Solo protege los {{...}} (para insertar un trozo en un documento ya cargado). */
+export function protectHandlebars(html: string): string {
+  return html
     .split(UNTOUCHABLE)
     .map((part, i) => (i % 2 === 1 ? part : part.replace(MUSTACHE, protect)))
     .join('')
+}
+
+/** Plantilla -> HTML listo para cargar en el iframe editable. */
+export function toDesignHtml(template: string): string {
+  const design = protectHandlebars(template)
+  if (isFullDocument(template)) return design
+  // ❌ Fragmento tal cual: el parser sube a <head> los <style>/<meta>/<title> iniciales y deja
+  //    fuera de <body> un comentario hb: inicial. Al guardar solo body.innerHTML, se pierden.
+  // ✅ Abrir <body> antes del fragmento (después del doctype, si lo trae): todo queda dentro.
+  return design.replace(/^(\s*<!doctype[^>]*>)?/i, (doctype) => `${doctype}<body>`)
 }
 
 /**

@@ -88,7 +88,9 @@ export function analyzeTemplate(html: string): AnalysisResult {
         if (b.path.original === 'each' && b.params[0]?.type === 'PathExpression' && !scope) {
           // {{#each coberturas}}: variable de tipo LISTA; su interior usa sus campos.
           const listKey = (b.params[0] as hbs.AST.PathExpression).original
-          if (!found.has(listKey)) found.set(listKey, { kind: 'list', key: listKey, fields: [] })
+          // ❌ `if (!found.has(...))`: en {{#if cob}}{{#each cob}} se quedaba como 'value'.
+          // ✅ El each manda: pasa a lista (Map.set conserva su orden de aparición), igual que la API.
+          if (found.get(listKey)?.kind !== 'list') found.set(listKey, { kind: 'list', key: listKey, fields: [] })
           if (b.program) visit(b.program, listKey)
           if (b.inverse) visit(b.inverse, scope) // {{else}} del each: "lista vacía"
         } else {
