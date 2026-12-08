@@ -340,6 +340,15 @@ npm test                    # Vitest + PGlite (Postgres en memoria, sin Docker)
 npm run db:generate         # nueva migración tras cambiar src/db/schema.ts
 ```
 
+## Agentes de Claude Code
+
+Configurados en `.claude/`. Se cargan al abrir la sesión en la carpeta del repo.
+
+| Nombre | Qué hace | Cuándo |
+|---|---|---|
+| Skill `orquestar` | Un líder planea y revisa; `Explore` lee y `implementador` escribe | Tareas grandes |
+| Skill `revisar` | Corre las pruebas y lanza `revisor` (solo lectura), que intenta romper los cambios | Al escribir `/revisar` |
+
 ---
 
 <details>
