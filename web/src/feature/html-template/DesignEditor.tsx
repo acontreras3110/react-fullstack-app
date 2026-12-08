@@ -182,6 +182,7 @@ export function DesignEditor({ html, onChange, ref, onFocus }: DesignEditorProps
     doc.body.contentEditable = 'true'
     doc.body.spellcheck = false
     doc.addEventListener('input', scheduleSync)
+    doc.addEventListener('beforeinput', keepContainers)
     selectImage(null) // documento nuevo: la imagen elegida ya no existe
     // nodeName y no `instanceof`: el iframe tiene sus propios constructores.
     doc.addEventListener('click', (e) => {
@@ -328,6 +329,23 @@ export function DesignEditor({ html, onChange, ref, onFocus }: DesignEditorProps
       </div>
     </div>
   )
+}
+
+// Bloques de TEXTO: ahí Enter puede partir el elemento sin riesgo.
+const TEXT_BLOCKS = 'p, h1, h2, h3, h4, h5, h6, li, pre'
+
+// ❌ Con texto suelto dentro de <div class="page"> (o del encabezado/pie), el Enter nativo parte
+//    ESE contenedor: aparece otra hoja entera (o un segundo encabezado).
+// ✅ Fuera de un bloque de texto, Enter solo baja de línea (<br>).
+function keepContainers(e: Event) {
+  if ((e as InputEvent).inputType !== 'insertParagraph') return
+  const doc = (e.target as Node).ownerDocument!
+  const node = doc.getSelection()?.anchorNode
+  // nodeType y no `instanceof`: el iframe tiene sus propios constructores.
+  const element = node?.nodeType === Node.ELEMENT_NODE ? (node as Element) : node?.parentElement
+  if (element?.closest(TEXT_BLOCKS)) return
+  e.preventDefault()
+  doc.execCommand('insertLineBreak') // entra en el Ctrl+Z y dispara `input`
 }
 
 /** Ancho actual de la imagen respecto al bloque que la contiene (1-100). */

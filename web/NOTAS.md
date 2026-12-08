@@ -495,3 +495,15 @@ Código: `feature/templates/folders.ts`, `TemplatePicker.tsx` y `TemplateBar.tsx
 - Tipos: `npm run gen:api` trajo `folder` de la API.
 
 🔍 Pruébalo: guarda dos plantillas en `poliza > endoso` y mira en Red que no se pide nada para pintar el árbol.
+
+
+## Corrección · Enter creaba hojas nuevas ✅
+
+Código: `keepContainers` en `feature/html-template/DesignEditor.tsx`.
+
+- ❌ En `contentEditable`, Enter parte el bloque donde está el cursor. Con texto suelto, ese bloque era
+  `<div class="page">`: cada Enter creaba otra hoja entera.
+- ✅ Se escucha `beforeinput` (`insertParagraph`): fuera de `p`, títulos, `li` o `pre`, se inserta `<br>`.
+- Las hojas vacías ya guardadas no se borran solas: se quitan en la vista Código.
+
+🔍 Pruébalo: escribe debajo de la tabla, pulsa Enter y mira en Código que solo aparece un `<br>`.
