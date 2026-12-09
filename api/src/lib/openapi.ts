@@ -1,6 +1,6 @@
 import { z } from "zod";
 import * as S from "./schemas";
-import { RenderInput } from "./render";
+import { PdfInput, RenderInput } from "./render";
 
 const schemas = {
   TemplateVariable: S.TemplateVariable,
@@ -10,6 +10,7 @@ const schemas = {
   TemplateList: S.TemplateList,
   ApiError: S.ApiError,
   RenderInput,
+  PdfInput,
   PdfOut: S.PdfOut,
   HealthOut: S.HealthOut,
   RenderOut: S.RenderOut,
@@ -67,8 +68,8 @@ export function buildOpenApi() {
       "/api/templates/{id}/pdf": {
         parameters: [idParam],
         post: {
-          tags: ["templates"], summary: "Generar PDF (Base64) con los datos del formulario",
-          requestBody: { required: true, content: content("RenderInput") },
+          tags: ["templates"], summary: "Generar PDF (Base64) con los datos del formulario y, opcionalmente, extraer su contenido",
+          requestBody: { required: true, content: content("PdfInput") },
           responses: { "200": ok("PdfOut"), "404": err, "422": err, "504": err },
         },
       },

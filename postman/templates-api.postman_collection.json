@@ -336,6 +336,55 @@
             },
             "description": "Rellena la plantilla guardada con `data` y devuelve `{ filename, pdfBase64 }`.\nPara ver el PDF: copia `pdfBase64` y pégalo en un decodificador Base64 -> PDF, o usa la pestaña *Visualize*."
           }
+        },
+        {
+          "name": "Generar PDF con contenido extraído",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"trae los tres formatos\", () => pm.expect(r.extracted).to.have.all.keys(\"markdown\", \"text\", \"json\"));",
+                  "pm.test(\"el markdown incluye los datos\", () => pm.expect(r.extracted.markdown).to.include(\"Incendio\"));",
+                  "pm.test(\"json con páginas\", () => pm.expect(JSON.parse(r.extracted.json).pages).to.not.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/templates/{{templateId}}/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "templates",
+                "{{templateId}}",
+                "pdf"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"cliente\": \"Ana <b>Pérez</b>\",\n    \"medio-pago\": \"1\",\n    \"coberturas\": [\n      {\n        \"codigo\": \"A1\",\n        \"descripcion\": \"Incendio\"\n      },\n      {\n        \"codigo\": \"B2\",\n        \"descripcion\": \"Robo\"\n      }\n    ]\n  },\n  \"formats\": [\n    \"markdown\",\n    \"text\",\n    \"json\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Igual que *Generar PDF* y además `formats`: devuelve `extracted` (LiteParse, sin OCR). Si la extracción falla: 200 con el PDF y `extractionError`."
+          }
         }
       ]
     },

@@ -8,7 +8,8 @@ formulario a partir de ella y, al rellenarlo, el servidor devuelve el **PDF** fi
    El botón **🎲 Rellenar con datos de prueba** completa todo de una vez (listas con 3 filas).
 3. **Vista previa en vivo**: mientras escribes se ve el documento con tus datos.
 4. **Generar PDF**: el servidor rellena la plantilla y Chromium (Playwright) la imprime en PDF.
-   Se puede **cancelar** a medias.
+   Se puede **cancelar** a medias. Además del PDF, se ve su contenido en **Markdown, texto y JSON**, con
+   botones **Copiar** y **Descargar**.
 
 ## Cómo funciona (vista simple)
 
@@ -62,6 +63,7 @@ flowchart LR
 | **Handlebars** | Rellenar la plantilla con los datos (escapa el HTML) |
 | **htmlparser2** | Saneado «quirúrgico»: quita `script`, `on*`… y deja el resto intacto |
 | **Playwright** (Chromium) | Convertir el HTML rellenado en PDF, sin JS ni red |
+| **LiteParse** (`@llamaindex/liteparse`) | Extraer el contenido del PDF (Markdown, texto, JSON), sin OCR ni red |
 | **Vitest** + **PGlite** | Tests con un Postgres en memoria (sin Docker) |
 | **Docker** + **Compose** | `db` → `migrate` → `api` |
 
@@ -161,6 +163,7 @@ react-fullstack-app/
 │   │   │   ├── template.ts     saneado + detectar comodines
 │   │   │   ├── render.ts       rellenar con Handlebars
 │   │   │   ├── pdf.ts          Playwright: navegador reutilizado, timeout, límite de 3, cancelable
+│   │   │   ├── extract.ts      LiteParse: contenido del PDF en un proceso aparte, de uno en uno
 │   │   │   ├── schemas.ts      esquemas Zod de entrada/salida
 │   │   │   ├── openapi.ts      documento OpenAPI
 │   │   │   ├── logger.ts       logger propio (formato, escape, sin datos del usuario)
@@ -179,7 +182,7 @@ react-fullstack-app/
         └── feature/            una carpeta por funcionalidad:
             ├── templates/      página, barra (abrir/guardar/borrar), api.ts, queries.ts
             ├── html-template/  editor: Diseño · Código · Vista previa, variables, importar
-            ├── fill/           formulario dinámico, listas, vista previa en vivo, visor del PDF
+            ├── fill/           formulario dinámico, listas, vista previa en vivo, visor del PDF y su contenido
             ├── template/       tipos compartidos
             └── health/         indicador de conexión con la API
 ```
@@ -223,7 +226,7 @@ cd web && npm run gen:api        # regenera src/api/schema.d.ts desde /api/opena
 | PUT | `/api/templates/:id` | Reemplazar `{ name, html, variables }` |
 | DELETE | `/api/templates/:id` | Eliminar |
 | POST | `/api/templates/:id/render` | Vista previa `{ data }` → `{ html }` (no exige obligatorios) |
-| POST | `/api/templates/:id/pdf` | Generar PDF `{ data }` → `{ filename, pdfBase64 }` |
+| POST | `/api/templates/:id/pdf` | Generar PDF `{ data, formats? }` → `{ filename, pdfBase64, extracted?, extractionError? }` |
 | GET | `/api/openapi.json` | Especificación OpenAPI (contrato) |
 | GET | `/api/docs` | **Swagger UI**: leer y probar la API en el navegador |
 
@@ -238,6 +241,32 @@ cd web && npm run gen:api        # regenera src/api/schema.d.ts desde /api/opena
   "coberturas": [{ "codigo": "", "descripcion": "" }]
 }
 ```
+
+### Contenido del PDF (`formats`)
+
+`POST /api/templates/:id/pdf` acepta `formats` (máx. 3: `"markdown"`, `"text"`, `"json"`). Sin él, la respuesta
+no cambia.
+
+```jsonc
+// { "data": { ... }, "formats": ["markdown", "json"] }
+{
+  "filename": "Carta.pdf",
+  "pdfBase64": "JVBERi0...",
+  "extracted": { "markdown": "# Título ...", "json": "{\n  \"pages\": [ ... ] }" }, // "text" si se pide
+  "extractionError": "..."   // solo si la extracción falló o quedó incompleta
+}
+```
+
+- `json` es un **string** JSON indentado: `{ pages: [{ page, width, height, textItems: [{ text, x, y, width,
+  height, fontName, fontSize }] }] }` (puntos, origen arriba a la izquierda).
+- **El PDF manda:** si la extracción falla o tarda demasiado, responde **200** con el PDF y `extractionError`.
+- Lo hace **LiteParse** sobre el PDF ya generado, **sin OCR ni red**, en un proceso aparte: de uno en uno, 4 s
+  por parseo (se mata el proceso), 5 s contando la cola y máximo 200 páginas.
+- **Límite de diseño:** con `formats` la respuesta, PDF incluido, **espera a la extracción**: como máximo esos
+  5 s. La cola es compartida, así que los parseos de otras peticiones también consumen ese plazo.
+- Si el cliente cancela responde `499`, pero un parseo ya empezado termina solo (o lo mata el límite de 4 s).
+- El Markdown se **reconstruye** desde la posición del texto: las tablas con bordes salen bien, pero las viñetas
+  de las listas `<ul>` se pierden (quedan como un párrafo) y una tabla sin bordes puede perder su cabecera.
 
 ### Vista previa y cancelación
 
@@ -268,14 +297,14 @@ Postman → **Import** → elegir el archivo. Variable `baseUrl` = `http://local
 |---|---|
 | 1 · Sistema | Health, OpenAPI |
 | 2 · Plantillas | Crear (guarda `templateId`), Listar, Obtener, Reemplazar (PUT, comprueba el saneado de `<script>`) |
-| 3 · Vista previa y PDF | Vista previa sin obligatorios, Generar PDF (pestaña **Visualize** muestra el PDF) |
+| 3 · Vista previa y PDF | Vista previa sin obligatorios, Generar PDF (pestaña **Visualize** muestra el PDF), PDF con contenido extraído |
 | 4 · Errores | 422 falta dato, 422 Handlebars inválido, 422 variable sin definir, 404, 404 en vista previa |
 | 5 · Limpieza | Eliminar y comprobar 404 |
 
 Cada petición trae **tests**. Ejecutarla entera (Runner de Postman o por consola):
 
 ```bash
-npx newman run postman/templates-api.postman_collection.json            # 15 peticiones, 30 asserts
+npx newman run postman/templates-api.postman_collection.json            # 16 peticiones, 34 asserts
 npx newman run postman/templates-api.postman_collection.json --env-var baseUrl=http://localhost:3000
 ```
 
@@ -317,6 +346,7 @@ cambiar a Pino toca un archivo. **Una línea por evento**:
 | `template.sanitize` | Cuántos elementos y atributos se quitaron al guardar (`WARN`) |
 | `templates.create` / `update` / `delete` | `INFO` con el id |
 | `pdf.queue`, `pdf.getBrowser`, `pdf.htmlToPdf` | Cola, arranque y caída de Chromium, duración y bytes, cancelado, timeout |
+| `pdf.extract` | Extracción del contenido: duración y páginas; recortada, fallo o timeout (`WARN`); cancelada |
 
 **Nunca se registra:** valores del formulario, HTML, Base64, contraseñas, `DATABASE_URL`, nombres de plantilla
 o de archivo, ni el **mensaje** de las excepciones (Handlebars, Zod, pg o Playwright pueden citar el HTML o los
