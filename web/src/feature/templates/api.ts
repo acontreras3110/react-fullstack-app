@@ -28,7 +28,13 @@ export const deleteTemplate = (id: number) => apiFetch<void>(`/api/templates/${i
 
 // ---------- Paso 6: PDF ----------
 export type RenderInput = components['schemas']['RenderInput']
+export type PdfInput = components['schemas']['PdfInput']
 export type PdfOut = components['schemas']['PdfOut']
+export type PdfFormat = NonNullable<PdfInput['formats']>[number]
+
+// Se piden los tres de una vez: la API hace UN solo parseo para todos.
+// ❌ Pedir cada formato al abrir su pestaña: habría que generar el PDF otra vez (y sería OTRO PDF).
+const PDF_FORMATS: PdfFormat[] = ['markdown', 'text', 'json']
 
 // 🔑 AbortSignal (paso 7): el "mando de cancelar" de una petición. Quien llama lo pasa y
 // aquí solo se reenvía hasta fetch (apiFetch hace `...init`, así que llega tal cual).
@@ -36,9 +42,11 @@ export type PdfOut = components['schemas']['PdfOut']
 // ❌ Ignorar la respuesta con un `if (cancelado) return`: la petición sigue gastando servidor.
 // ✅ signal: se corta de verdad (la API detecta el corte y deja de generar el PDF).
 
-/** El servidor rellena la plantilla GUARDADA con `data` y devuelve el PDF en Base64. */
-export const generatePdf = (id: number, data: RenderInput['data'], signal?: AbortSignal) =>
-  apiFetch<PdfOut>(`/api/templates/${id}/pdf`, { method: 'POST', body: JSON.stringify({ data }), signal })
+/** El servidor rellena la plantilla GUARDADA con `data`: PDF en Base64 + su contenido extraído. */
+export const generatePdf = (id: number, data: PdfInput['data'], signal?: AbortSignal) => {
+  const body: PdfInput = { data, formats: PDF_FORMATS }
+  return apiFetch<PdfOut>(`/api/templates/${id}/pdf`, { method: 'POST', body: JSON.stringify(body), signal })
+}
 
 // ---------- Paso 7: vista previa ----------
 export type RenderOut = components['schemas']['RenderOut']

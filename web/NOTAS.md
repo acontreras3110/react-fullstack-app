@@ -530,3 +530,25 @@ Código: `DesignEditor.tsx`, `HtmlTemplateWorkspace.tsx`, `designDoc.ts`, `analy
 
 🔍 Pruébalo: escribe en Diseño y cambia el tamaño de hoja o pulsa «Código» al instante: el texto sigue ahí.
 💡 Si Vite en Docker no refleja un cambio hecho desde Windows: `docker restart react-fullstack-web`.
+
+## Extra · Contenido del PDF en Markdown, texto y JSON ✅
+API: `formats` en `POST /api/templates/{id}/pdf` (LiteParse, `api/src/lib/extract.ts`).
+Web: `feature/fill/` (`FillTemplate.tsx`, `ExtractedContent.tsx`, `extractFormats.ts`, `useObjectUrl.ts`).
+
+- **Una petición, cuatro pestañas**: «Generar PDF» pide los tres formatos; PDF, Markdown, Texto y JSON leen la
+  misma `pdf.data`. ❌ Pedir cada formato al abrir su pestaña: sería generar otro PDF.
+- **Estados escritos una vez** (`PdfResult`, con `children` como función): sin generar, generando, cancelado,
+  error y datos. Al regenerar, `data` pasa a `undefined`: nunca se ve contenido del PDF anterior.
+- **Avisos derivados**: `extractionError` (el PDF sigue disponible; puede venir con `extracted` si se
+  recortaron páginas) y «versión anterior» (`variables.updatedAt !== template.updatedAt`). Otra plantilla no
+  hereda nada: `FillTemplate` lleva `key={id}`.
+- **Texto plano**: `{content}` en `<pre>`. ❌ `dangerouslySetInnerHTML`.
+- **Copiar = `useMutation`** (async que puede fallar), con `networkMode: 'always'`. El «Copiado» se borra solo
+  porque el componente se desmonta mientras se genera.
+- **`useObjectUrl`**: el efecto con `revokeObjectURL` salió de `PdfViewer` a un hook que usan el PDF y las
+  descargas. `toBlob` es dependencia del efecto: debe ser estable (fuera del componente).
+- **CSS**: `.result-tabs` con `flex-wrap`; `minmax(0, 1fr)` en una columna para que el `<pre>` no la ensanche.
+
+🔍 Pruébalo: genera, abre «JSON», pulsa «Copiar» y vuelve a generar. En DevTools → Red hay un solo `pdf` y su
+respuesta trae `extracted`. Estrecha la ventana a 800 px. Guarda la plantilla y vuelve a «Rellenar»: aviso de
+versión anterior.
