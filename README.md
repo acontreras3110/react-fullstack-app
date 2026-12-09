@@ -297,14 +297,14 @@ Postman → **Import** → elegir el archivo. Variable `baseUrl` = `http://local
 |---|---|
 | 1 · Sistema | Health, OpenAPI |
 | 2 · Plantillas | Crear (guarda `templateId`), Listar, Obtener, Reemplazar (PUT, comprueba el saneado de `<script>`) |
-| 3 · Vista previa y PDF | Vista previa sin obligatorios, Generar PDF (pestaña **Visualize** muestra el PDF), PDF con contenido extraído |
-| 4 · Errores | 422 falta dato, 422 Handlebars inválido, 422 variable sin definir, 404, 404 en vista previa |
+| 3 · Vista previa y PDF | Vista previa sin obligatorios, Generar PDF (pestaña **Visualize** muestra el PDF), PDF con contenido extraído, PDF solo Markdown / Texto / JSON |
+| 4 · Errores | 422 falta dato, 422 Handlebars inválido, 422 variable sin definir, 404, 404 en vista previa, 422 formato no soportado |
 | 5 · Limpieza | Eliminar y comprobar 404 |
 
 Cada petición trae **tests**. Ejecutarla entera (Runner de Postman o por consola):
 
 ```bash
-npx newman run postman/templates-api.postman_collection.json            # 16 peticiones, 34 asserts
+npx newman run postman/templates-api.postman_collection.json            # 20 peticiones, 45 asserts
 npx newman run postman/templates-api.postman_collection.json --env-var baseUrl=http://localhost:3000
 ```
 
