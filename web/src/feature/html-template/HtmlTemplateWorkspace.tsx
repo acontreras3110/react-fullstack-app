@@ -18,6 +18,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import CodeMirror, { type EditorView } from '@uiw/react-codemirror'
 import { html as htmlLanguage } from '@codemirror/lang-html'
 import { analyzeTemplate, type DetectedVariable } from './analyze'
+import { endOfTextBlock, isBlockSnippet } from './blockInsert'
 import { DesignEditor, type DesignEditorHandle } from './DesignEditor'
 import { DocumentPreview } from './DocumentPreview'
 import { HtmlVariablePanel } from './HtmlVariablePanel'
@@ -209,7 +210,15 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
       designRef.current?.insert(snippet)
     } else if (target === 'code' && codeViewRef.current) {
       const cm = codeViewRef.current
-      cm.dispatch(cm.state.replaceSelection(snippet))
+      // Un bloque (tabla, viñetas) con el cursor dentro de un párrafo va DETRÁS de él.
+      const end = isBlockSnippet(snippet)
+        ? endOfTextBlock(cm.state.doc.toString(), cm.state.selection.main.from)
+        : null
+      cm.dispatch(
+        end === null
+          ? cm.state.replaceSelection(snippet)
+          : { changes: { from: end, insert: `\n${snippet}` }, selection: { anchor: end + snippet.length + 1 } },
+      )
       cm.focus()
     }
   }

@@ -15,6 +15,7 @@
 // insertar HTML...). execCommand está "deprecated" pero sigue siendo la única API que
 // integra los cambios con el deshacer nativo (Ctrl+Z) del navegador.
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
+import { isBlockSnippet, makeRoomForBlock } from './blockInsert'
 import {
   blockLabel,
   decodeHbComment,
@@ -300,6 +301,7 @@ export function DesignEditor({ html, onChange, onPendingChange, ref, onFocus }: 
     template.innerHTML = protectHandlebars(snippet)
     const lastNode = template.content.lastChild
     range.deleteContents() // si había texto seleccionado, el comodín lo reemplaza
+    if (isBlockSnippet(snippet)) makeRoomForBlock(doc, range) // una tabla no cabe dentro de un <p>
     // Una imagen cambia el alto del documento cuando termina de decodificarse: ajustar el iframe.
     template.content.querySelectorAll('img').forEach((img) =>
       img.addEventListener('load', () => setHeight(Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight)), {

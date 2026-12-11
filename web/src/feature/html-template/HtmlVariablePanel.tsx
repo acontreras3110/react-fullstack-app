@@ -9,6 +9,7 @@ import { ConditionForm } from './ConditionForm'
 import type { Part } from './headerFooter'
 import { imageTag } from './images'
 import { ImageButton } from './ImageTools'
+import { ListForm } from './ListForm'
 import type { Margins } from './margins'
 import { MarginsSection } from './MarginsSection'
 import type { PageSize } from './pageSize'
@@ -131,6 +132,8 @@ export function HtmlVariablePanel({
           </button>
         </form>
       </details>
+
+      <ListForm existingKeys={variables.map((v) => v.key)} onInsert={onInsert} disabled={insertDisabled} />
 
       <details className="panel-card image-section">
         <summary>🖼️ Imagen</summary>

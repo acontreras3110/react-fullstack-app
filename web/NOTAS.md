@@ -552,3 +552,23 @@ Web: `feature/fill/` (`FillTemplate.tsx`, `ExtractedContent.tsx`, `extractFormat
 🔍 Pruébalo: genera, abre «JSON», pulsa «Copiar» y vuelve a generar. En DevTools → Red hay un solo `pdf` y su
 respuesta trae `extracted`. Estrecha la ventana a 800 px. Guarda la plantilla y vuelve a «Rellenar»: aviso de
 versión anterior.
+
+## Extra · Nueva lista visual ✅
+Código: `feature/html-template/` (`ListForm.tsx`, `lists.ts` y `blockInsert.ts`, estos dos sin React).
+
+- **La lista vive en el HTML**: el formulario solo escribe `<table>` o `<ul>` con `{{#each}}`; aparece en el
+  panel de variables porque este se deriva del HTML.
+- **Estado local mínimo**: nombre, columnas y formato. Los errores y `valid` se derivan en cada render.
+  ❌ `useState` + `useEffect` para validar: iría un render por detrás.
+- **Sube el estado solo lo necesario**: baja `existingKeys` (para no repetir nombres), sube el `snippet`.
+- `key={column.id}`: con `key={index}`, al quitar una columna React reutilizaría los inputs de otra.
+- **Nombres reservados**: `this`, `true`, `false`, `null`, `undefined` (Handlebars no los lee como dato) y los
+  de todo objeto (`constructor`, `toString`...).
+- **Bloques dentro de un párrafo**: ❌ `<p>Hola <table>` no es HTML válido. ✅ En Diseño se parte el párrafo
+  por el cursor (`makeRoomForBlock`); en Código se inserta detrás de él (`endOfTextBlock`).
+- **`{{#each}}` en la tabla**: `protectHandlebars` lo convierte en comentario antes de que lo lea el parser,
+  así no lo expulsa de `<tbody>`.
+
+🔍 Pruébalo: pon el cursor en mitad de un párrafo, crea `cuotas` con dos columnas e inserta. Mira «Código» y
+luego «Vista previa». Intenta crear otra `cuotas`: el botón queda deshabilitado. En «Rellenar» (tras guardar)
+la lista pide una fila con esas dos columnas.

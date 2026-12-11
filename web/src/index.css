@@ -412,13 +412,26 @@ main .variable-required[aria-pressed='true'] {
 }
 
 .condition-form label,
-.condition-form fieldset {
+.condition-form fieldset,
+.list-form label,
+.list-form fieldset {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.condition-form fieldset {
+.list-column {
+  display: flex;
+  gap: 4px;
+}
+
+.list-column input {
+  flex: 1;
+  min-width: 0;
+}
+
+.condition-form fieldset,
+.list-form fieldset {
   margin: 0;
   padding: 8px;
   min-width: 0;

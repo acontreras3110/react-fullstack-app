@@ -117,6 +117,9 @@ Cada plantilla puede ir en una sección con niveles: `poliza > renovacion > clie
 - **Salto de página** (`pageBreak.ts`): botón **⤓ Salto de página** de la vista Diseño. Parte el párrafo en el
   cursor; en pantalla se ve como una franja entre hojas y en el PDF empieza una hoja nueva. Clic en la franja
   para quitarlo.
+- **Listas** (`ListForm.tsx`, `lists.ts`): **Nueva lista** en el panel pide nombre y columnas e inserta una
+  tabla (con bordes) o viñetas con `{{#each}}`. Si el cursor está dentro de un párrafo, este se parte (Diseño)
+  o la lista va detrás (Código) (`blockInsert.ts`).
 - **Condiciones** (`ConditionForm.tsx`, `conditions.ts`): **Nueva condición** en el panel escribe
   `{{#ifEquals nota 1}}A{{else ifEquals nota 2}}B{{else}}C{{/ifEquals}}`. La vista previa del editor muestra
   todas las ramas; **Rellenar formulario** muestra solo la que corresponde al dato.
