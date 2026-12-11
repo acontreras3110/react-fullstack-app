@@ -4,9 +4,10 @@
 //     └─ FillSession  useTemplateForm (un formulario por versión de la plantilla)
 //          ├─ DynamicForm   inputs
 //          ├─ LivePreview   observa el formulario -> useQuery
-//          └─ PdfResult     resultado de la mutación
-//               ├─ PdfViewer          pestaña «PDF»
-//               └─ ExtractedContent   pestañas «Markdown», «Texto» y «JSON»
+//          ├─ PdfResult     resultado de la mutación
+//          │    ├─ PdfViewer          pestaña «PDF»
+//          │    └─ ExtractedContent   pestañas «Markdown», «Texto» y «JSON»
+//          └─ PostmanRequest  observa el formulario -> petición para Postman (sin llamar a la API)
 //
 // Flujo del PDF:  enviar (válido) ──▶ pdf.generate(id, data) y pasar a la pestaña «PDF»
 //                                    ├ isPending   -> "Generando PDF…" + botón «Cancelar»
@@ -24,9 +25,10 @@ import { EXTRACT_FORMATS } from './extractFormats'
 import { buildFormFields, type FormField, type FormValues } from './formModel'
 import { LivePreview } from './LivePreview'
 import { PdfViewer } from './PdfViewer'
+import { PostmanRequest } from './PostmanRequest'
 import { useTemplateForm } from './useTemplateForm'
 
-type ResultView = 'preview' | 'pdf' | PdfFormat
+type ResultView = 'preview' | 'pdf' | PdfFormat | 'postman'
 type PdfState = ReturnType<typeof useGeneratePdf>
 
 export function FillTemplate({ template, active }: { template: Template; active: boolean }) {
@@ -107,6 +109,9 @@ function FillSession({ template, fields, pdf, view, onViewChange, active }: Fill
               {label}
             </button>
           ))}
+          <button type="button" aria-pressed={view === 'postman'} onClick={() => onViewChange('postman')}>
+            📮 Postman
+          </button>
         </nav>
 
         {/* Fuera de las pestañas: se ven en cualquiera (tras generar estás en «PDF»). */}
@@ -143,6 +148,10 @@ function FillSession({ template, fields, pdf, view, onViewChange, active }: Fill
             </PdfResult>
           </div>
         ))}
+        {/* Fuera de PdfResult: no depende de haber generado el PDF. */}
+        <div hidden={view !== 'postman'}>
+          <PostmanRequest control={form.control} fields={fields} templateId={template.id} />
+        </div>
       </aside>
     </div>
   )

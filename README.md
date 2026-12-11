@@ -10,6 +10,8 @@ formulario a partir de ella y, al rellenarlo, el servidor devuelve el **PDF** fi
 4. **Generar PDF**: el servidor rellena la plantilla y Chromium (Playwright) la imprime en PDF.
    Se puede **cancelar** a medias. Además del PDF, se ve su contenido en **Markdown, texto y JSON**, con
    botones **Copiar** y **Descargar**.
+5. **Probar en Postman**: la pestaña **📮 Postman** muestra el método, la URL y el JSON `{ "data": … }` con lo
+   que hay en el formulario, listos para copiar o descargar (no hace falta generar el PDF).
 
 ## Cómo funciona (vista simple)
 
@@ -244,6 +246,17 @@ cd web && npm run gen:api        # regenera src/api/schema.d.ts desde /api/opena
   "coberturas": [{ "codigo": "", "descripcion": "" }]
 }
 ```
+
+### Copiar la petición desde la app (Postman)
+
+En **Rellenar formulario → 📮 Postman**:
+
+1. Pulsa **🎲 Rellenar con datos de prueba** (o escribe tus datos).
+2. En Postman crea una petición `POST` con la URL copiada (p. ej. `http://localhost:3000/api/templates/32/pdf`).
+3. **Body → raw → JSON** y pega el resultado de **Copiar JSON**.
+
+Para recibir además el contenido del PDF, agrega `"formats": ["markdown","text","json"]` junto a `"data"`.
+Si faltan datos obligatorios, la pestaña lo avisa: la API responderá `422`.
 
 ### Contenido del PDF (`formats`)
 
@@ -516,6 +529,7 @@ flowchart TB
   Fill --> Form["DynamicForm<br/>+ ListField"]
   Fill --> Live["LivePreview<br/>useWatch · useTemplatePreview()"]
   Fill --> Viewer["PdfViewer"]
+  Fill --> Postman["PostmanRequest<br/>useWatch · JSON para Postman"]
 ```
 
 - **Estado del servidor** (plantillas, vista previa, PDF) → TanStack Query. **Borrador** → `useState`. Lo demás se **deriva**.

@@ -678,6 +678,20 @@ main .page-tabs button[aria-pressed='true'] {
   font-size: 0.87rem;
 }
 
+/* Pestaña «Postman»: una URL larga baja de línea en vez de ensanchar la columna. */
+.postman-url code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.postman-help {
+  font-size: 0.85rem;
+}
+
+.postman-help code {
+  overflow-wrap: anywhere;
+}
+
 /* Texto y JSON conservan sus columnas (scroll); el Markdown trae párrafos largos y se ajusta. */
 .fill-result pre.wrap {
   white-space: pre-wrap;

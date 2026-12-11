@@ -572,3 +572,20 @@ Código: `feature/html-template/` (`ListForm.tsx`, `lists.ts` y `blockInsert.ts`
 🔍 Pruébalo: pon el cursor en mitad de un párrafo, crea `cuotas` con dos columnas e inserta. Mira «Código» y
 luego «Vista previa». Intenta crear otra `cuotas`: el botón queda deshabilitado. En «Rellenar» (tras guardar)
 la lista pide una fila con esas dos columnas.
+
+## Extra · Pestaña «Postman» ✅
+Código: `feature/fill/` (`PostmanRequest.tsx`, `CopyButton.tsx`, `formModel.ts`).
+
+- **Todo derivado**: `useWatch` -> `toPdfData` -> `JSON.stringify(…, null, 2)` en cada render. Sin `useState`,
+  sin `useEffect` y sin peticiones. «Rellenar con datos de prueba» y «Limpiar» se reflejan solos.
+- **Una sola transformación**: «Generar PDF» y esta pestaña usan `buildSchema` (recorta espacios en los
+  obligatorios). `validate: false` quita solo las reglas que rechazan: se ve el JSON aunque falten datos.
+- **Aviso de 422**: usa la regla de la API (obligatorio en blanco o lista sin filas). Una fila a medias la
+  frena el formulario, pero la API la acepta.
+- **URL compartida**: `API_URL` + `pdfPath(id)`, lo mismo que usa `generatePdf`.
+- **`CopyButton`**: «Copiado» solo si `copy.variables === text`; al cambiar el JSON desaparece sin efectos.
+- `useWatch` en un componente aparte: por tecla no se re-renderiza el formulario.
+
+🔍 Pruébalo: abre «Postman» sin generar nada (aviso de 422), pulsa «Rellenar con datos de prueba», copia el
+JSON y pégalo en Postman (Body → raw → JSON). Escribe en un campo: el JSON cambia y «Copiado» desaparece.
+En DevTools → Red, la pestaña no pide nada.

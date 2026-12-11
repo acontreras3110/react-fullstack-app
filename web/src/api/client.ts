@@ -7,7 +7,7 @@
 // ✅ Donde ocurre la petición: una línea por petición, la pinte quien la pinte.
 import { log } from '../lib/logger'
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
+export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
 
 export class ApiError extends Error {
   readonly status: number

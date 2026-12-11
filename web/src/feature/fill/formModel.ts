@@ -7,6 +7,8 @@
 //   FormField[]  ──buildSchema──▶  esquema Zod (validación)
 //                ──buildDefaults─▶ valores iniciales de React Hook Form
 //
+//   valores del formulario ──buildSchema──▶ `data` que recibe la API («Generar PDF» y «Postman»)
+//
 // ❌ Escribir a mano un esquema por plantilla: hay cientos y cambian.
 // ✅ El esquema se CONSTRUYE en runtime a partir de los datos (como harías en el back
 //    con un validador generado desde metadata).
@@ -38,20 +40,42 @@ export function buildFormFields(template: Template): FormField[] {
   })
 }
 
-const requiredText = z.string().trim().min(1, 'Obligatorio')
+const trimmedText = z.string().trim()
+const requiredText = trimmedText.min(1, 'Obligatorio')
 
-export function buildSchema(fields: FormField[]) {
+// El esquema hace DOS cosas: transforma (recorta espacios, descarta claves de más) y valida.
+// `validate: false` deja solo la transformación (ver toPdfData).
+export function buildSchema(fields: FormField[], { validate = true } = {}) {
+  const text = validate ? requiredText : trimmedText
   const shape: Record<string, z.ZodType> = {}
   for (const f of fields) {
     if (f.kind === 'value') {
-      shape[f.key] = f.required ? requiredText : z.string()
+      shape[f.key] = f.required ? text : z.string()
     } else {
       // Cada fila: todos sus campos obligatorios (si la fila existe, se rellena entera).
-      const row = z.object(Object.fromEntries(f.fields.map((name) => [name, requiredText])))
-      shape[f.key] = f.required ? z.array(row).min(1, 'Agrega al menos una fila') : z.array(row)
+      const row = z.object(Object.fromEntries(f.fields.map((name) => [name, text])))
+      shape[f.key] = validate && f.required ? z.array(row).min(1, 'Agrega al menos una fila') : z.array(row)
     }
   }
   return z.object(shape)
+}
+
+/**
+ * El `data` que enviaría «Generar PDF» con estos valores, aunque falten obligatorios.
+ * ❌ Mandar a la pestaña «Postman» los valores en crudo: llevarían espacios que el PDF no lleva.
+ * ✅ El MISMO esquema que usa handleSubmit, sin las reglas que rechazan.
+ */
+export function toPdfData(fields: FormField[], values: FormValues): FormValues {
+  const parsed = buildSchema(fields, { validate: false }).safeParse(values)
+  return parsed.success ? (parsed.data as FormValues) : values
+}
+
+/** Obligatorios vacíos con la regla de la API (texto en blanco o lista sin filas): causan un 422. */
+export function missingRequired(fields: FormField[], data: FormValues): FormField[] {
+  return fields.filter((f) => {
+    const value = data[f.key]
+    return f.required && (typeof value === 'string' ? value.trim() === '' : !value?.length)
+  })
 }
 
 export const emptyRow = (fields: string[]): ListRow => Object.fromEntries(fields.map((name) => [name, '']))
