@@ -124,7 +124,7 @@ export function HtmlVariablePanel({
           }}
         >
           <h3>Nueva variable</h3>
-          <input value={newKey} onChange={(e) => setNewKey(e.target.value)} placeholder="numero-poliza" />
+          <input value={newKey} onChange={(e) => setNewKey(e.target.value)} placeholder="nombre-variable" />
           {cleanKey !== '' && !validKey && <p className="error">Letras, números, "_" o "-"; empieza por letra</p>}
           <button type="submit" className="primary" disabled={!validKey || insertDisabled}>
             Insertar en el cursor
