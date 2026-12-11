@@ -621,6 +621,7 @@ main .page-tabs button[aria-pressed='true'] {
 
 .form-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-top: 14px;
@@ -667,6 +668,23 @@ main .page-tabs button[aria-pressed='true'] {
   border: 1px solid #c9a400;
   border-radius: 6px;
   font-size: 0.85rem;
+}
+
+/* ---------- Alerta tras «Rellenar desde JSON» ---------- */
+.import-alert {
+  position: relative;
+  max-height: 30vh;
+  overflow-y: auto;
+  margin-top: 8px;
+}
+
+.import-alert ul {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+
+.import-alert-close {
+  float: right;
 }
 
 /* ---------- Contenido extraído del PDF (Markdown / Texto / JSON) ---------- */

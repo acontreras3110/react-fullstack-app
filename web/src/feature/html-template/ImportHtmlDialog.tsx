@@ -6,12 +6,13 @@
 // - textarea CONTROLADO: el texto vive en useState.
 // - Leer un archivo es ASYNC (file.text() devuelve una Promise).
 // - El diálogo NO toca el editor: entrega el HTML al padre con `onImport(html, mode)`.
+//   Si el padre no puede insertarlo, devuelve el motivo y el diálogo sigue abierto con el texto.
 import { useRef, useState, type ChangeEvent } from 'react'
 
 export type ImportMode = 'replace' | 'insert'
 
 type ImportHtmlDialogProps = {
-  onImport: (html: string, mode: ImportMode) => void
+  onImport: (html: string, mode: ImportMode) => string | null
   hint?: string // texto explicativo distinto según el modo (prop opcional)
 }
 
@@ -23,6 +24,7 @@ export function ImportHtmlDialog({ onImport, hint = DEFAULT_HINT }: ImportHtmlDi
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [text, setText] = useState('')
   const [fileError, setFileError] = useState<string | null>(null)
+  const [importError, setImportError] = useState<string | null>(null)
 
   function open() {
     dialogRef.current?.showModal() // modal: bloquea el fondo, Esc lo cierra
@@ -45,7 +47,9 @@ export function ImportHtmlDialog({ onImport, hint = DEFAULT_HINT }: ImportHtmlDi
   }
 
   function handleImport(mode: ImportMode) {
-    onImport(text, mode)
+    const error = onImport(text, mode)
+    setImportError(error)
+    if (error) return
     setText('')
     close()
   }
@@ -71,6 +75,12 @@ export function ImportHtmlDialog({ onImport, hint = DEFAULT_HINT }: ImportHtmlDi
           placeholder="<h1>Contrato</h1><p>Cliente: {{cliente_nombre}}</p>"
           rows={12}
         />
+
+        {importError && (
+          <p className="error" role="alert">
+            ⚠️ {importError}
+          </p>
+        )}
 
         <div className="dialog-actions">
           <button type="button" onClick={close}>

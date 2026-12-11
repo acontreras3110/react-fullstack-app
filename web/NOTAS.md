@@ -565,7 +565,10 @@ Código: `feature/html-template/` (`ListForm.tsx`, `lists.ts` y `blockInsert.ts`
 - **Nombres reservados**: `this`, `true`, `false`, `null`, `undefined` (Handlebars no los lee como dato) y los
   de todo objeto (`constructor`, `toString`...).
 - **Bloques dentro de un párrafo**: ❌ `<p>Hola <table>` no es HTML válido. ✅ En Diseño se parte el párrafo
-  por el cursor (`makeRoomForBlock`); en Código se inserta detrás de él (`endOfTextBlock`).
+  por el cursor (`makeRoomForBlock`); en Código se inserta detrás de él (`findCodeTarget`).
+- **Dentro de tabla, lista o `{{#each}}`**: ❌ una lista anidada se lee como columna de la exterior y no se
+  pinta; una tabla entre filas la recoloca el parser. ✅ Se inserta después del contenedor más externo.
+- **Insertar puede fallar**: `onInsert` devuelve el motivo (o `null`) y `ListForm` solo se limpia si fue bien.
 - **`{{#each}}` en la tabla**: `protectHandlebars` lo convierte en comentario antes de que lo lea el parser,
   así no lo expulsa de `<tbody>`.
 
@@ -589,3 +592,25 @@ Código: `feature/fill/` (`PostmanRequest.tsx`, `CopyButton.tsx`, `formModel.ts`
 🔍 Pruébalo: abre «Postman» sin generar nada (aviso de 422), pulsa «Rellenar con datos de prueba», copia el
 JSON y pégalo en Postman (Body → raw → JSON). Escribe en un campo: el JSON cambia y «Copiado» desaparece.
 En DevTools → Red, la pestaña no pide nada.
+
+## Extra · Rellenar desde JSON ✅
+Código: `feature/fill/` (`jsonImport.ts`, `FillFromJsonDialog.tsx`, `ImportAlert.tsx`, `DynamicForm.tsx`).
+
+- **Entrada externa = `unknown`**: se recorren los campos de la plantilla y se busca cada uno en el JSON (solo
+  propiedades propias, `Object.hasOwn`). Lo que sobra ni se mira.
+- **Envoltorio o datos directos**: si `data` es un objeto es `{ "data": … }`; una variable nunca es un objeto.
+- **Números sin pérdida**: ❌ `JSON.parse` convierte `1.50` en `1.5`. ✅ Se valida y luego se entrecomillan los
+  números antes de parsear.
+- **No destruir por error**: sin ninguna clave conocida no se reemplaza; con datos escritos, `window.confirm`.
+  `onFill` devuelve `false` si se cancela y el diálogo conserva el texto.
+- **La alerta se cierra de verdad**: cuando no queda nada, un efecto avisa al padre (`problems = null`).
+  ❌ Solo ocultarla: reaparecía al borrar un campo más tarde.
+- **`reset(valores)` + `trigger()`**: reemplaza todo (filas incluidas) y marca los errores al instante. Vista
+  previa y «Postman» se enteran solas por `useWatch`.
+- **Alerta derivada**: lo que falta sale de `buildSchema(fields).safeParse(valores)` en cada render. En
+  `useState` solo van los problemas del JSON (tipo incorrecto, recortes), que el formulario no puede deducir.
+- **El diálogo no toca el formulario**: con JSON inválido muestra el error y no llama a `onFill`.
+
+🔍 Pruébalo: pega un JSON con una sola variable y mira la alerta; completa los campos: se cierra, y no vuelve al
+borrar uno. Con datos escritos, pega otra vez y cancela la confirmación. Prueba `{` y `{"x": 1}` (error dentro
+del diálogo, formulario intacto).

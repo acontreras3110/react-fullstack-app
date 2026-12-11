@@ -18,7 +18,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import CodeMirror, { type EditorView } from '@uiw/react-codemirror'
 import { html as htmlLanguage } from '@codemirror/lang-html'
 import { analyzeTemplate, type DetectedVariable } from './analyze'
-import { endOfTextBlock, isBlockSnippet } from './blockInsert'
+import { findCodeTarget, isBlockSnippet, UNSAFE_INSERT } from './blockInsert'
 import { DesignEditor, type DesignEditorHandle } from './DesignEditor'
 import { DocumentPreview } from './DocumentPreview'
 import { HtmlVariablePanel } from './HtmlVariablePanel'
@@ -204,28 +204,35 @@ export function HtmlTemplateWorkspace({ templateId, initial, onOpen }: HtmlTempl
   const showDesign = view === 'design' || view === 'split'
   const showCode = view === 'code' || view === 'split'
 
-  function handleInsert(snippet: string) {
+  /** Inserta en el cursor. Devuelve null, o el motivo por el que no se pudo. */
+  function handleInsert(snippet: string): string | null {
     const target = view === 'split' ? lastFocusedRef.current : view
-    if (target === 'design') {
-      designRef.current?.insert(snippet)
-    } else if (target === 'code' && codeViewRef.current) {
-      const cm = codeViewRef.current
-      // Un bloque (tabla, viñetas) con el cursor dentro de un párrafo va DETRÁS de él.
-      const end = isBlockSnippet(snippet)
-        ? endOfTextBlock(cm.state.doc.toString(), cm.state.selection.main.from)
-        : null
-      cm.dispatch(
-        end === null
-          ? cm.state.replaceSelection(snippet)
-          : { changes: { from: end, insert: `\n${snippet}` }, selection: { anchor: end + snippet.length + 1 } },
-      )
-      cm.focus()
+    if (target === 'design') return designRef.current?.insert(snippet) ?? null
+    const cm = codeViewRef.current
+    if (target !== 'code' || !cm) return null
+
+    if (!isBlockSnippet(snippet)) cm.dispatch(cm.state.replaceSelection(snippet))
+    else {
+      // Un bloque (tabla, viñetas) se saca de párrafos, tablas, listas y {{#each}}.
+      const selection = cm.state.selection.main
+      const place = findCodeTarget(cm.state.doc.toString(), selection.from, selection.to)
+      if (!place) return UNSAFE_INSERT
+      const moved = place.from !== selection.from && place.from !== selection.to
+      const insert = moved ? `\n${snippet}` : snippet
+      cm.dispatch({
+        changes: { ...place, insert },
+        selection: { anchor: place.from + insert.length },
+        scrollIntoView: true,
+      })
     }
+    cm.focus()
+    return null
   }
 
-  function handleImport(imported: string, mode: ImportMode) {
-    if (mode === 'replace') replaceHtml(imported)
-    else handleInsert(imported)
+  function handleImport(imported: string, mode: ImportMode): string | null {
+    if (mode === 'insert') return handleInsert(imported)
+    replaceHtml(imported)
+    return null
   }
 
   return (

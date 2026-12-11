@@ -6,6 +6,7 @@ formulario a partir de ella y, al rellenarlo, el servidor devuelve el **PDF** fi
 1. **Editar plantilla**: editor visual (como un Word) o de código, con comodines Handlebars.
 2. **Rellenar formulario**: se genera solo, con un campo por comodín y validación.
    El botón **🎲 Rellenar con datos de prueba** completa todo de una vez (listas con 3 filas).
+   Con **📥 Rellenar desde JSON** se carga pegando un JSON o un archivo `.json`.
 3. **Vista previa en vivo**: mientras escribes se ve el documento con tus datos.
 4. **Generar PDF**: el servidor rellena la plantilla y Chromium (Playwright) la imprime en PDF.
    Se puede **cancelar** a medias. Además del PDF, se ve su contenido en **Markdown, texto y JSON**, con
@@ -121,7 +122,9 @@ Cada plantilla puede ir en una sección con niveles: `poliza > renovacion > clie
   para quitarlo.
 - **Listas** (`ListForm.tsx`, `lists.ts`): **Nueva lista** en el panel pide nombre y columnas e inserta una
   tabla (con bordes) o viñetas con `{{#each}}`. Si el cursor está dentro de un párrafo, este se parte (Diseño)
-  o la lista va detrás (Código) (`blockInsert.ts`).
+  o la lista va detrás (Código). Dentro de una tabla, de una lista o de un `{{#each}}`, la nueva se inserta
+  **después** del contenedor más externo. Si no hay un sitio seguro (etiquetas o `{{#each}}` sin cerrar, cursor
+  fuera de `<body>`), no inserta y avisa (`blockInsert.ts`).
 - **Condiciones** (`ConditionForm.tsx`, `conditions.ts`): **Nueva condición** en el panel escribe
   `{{#ifEquals nota 1}}A{{else ifEquals nota 2}}B{{else}}C{{/ifEquals}}`. La vista previa del editor muestra
   todas las ramas; **Rellenar formulario** muestra solo la que corresponde al dato.
@@ -257,6 +260,25 @@ En **Rellenar formulario → 📮 Postman**:
 
 Para recibir además el contenido del PDF, agrega `"formats": ["markdown","text","json"]` junto a `"data"`.
 Si faltan datos obligatorios, la pestaña lo avisa: la API responderá `422`.
+
+### Rellenar el formulario desde un JSON
+
+En **Rellenar formulario → 📥 Rellenar desde JSON**, pega el JSON o elige un archivo. Acepta los dos formatos:
+
+```jsonc
+{ "data": { "cliente": "Ana" }, "formats": ["json"] }   // el de la pestaña Postman
+{ "cliente": "Ana" }                                     // o solo los datos
+```
+
+- Si `data` es un objeto, se toma como envoltorio (una variable nunca es un objeto).
+- **Reemplaza** todo el formulario; lo ausente queda vacío. Lo que la plantilla no usa se ignora.
+- Si ninguna clave coincide con la plantilla, muestra un error y no toca nada. Si el formulario ya tiene datos,
+  pide confirmación.
+- Una alerta lista los obligatorios que faltan (variables, listas sin filas y columnas vacías por fila), se
+  actualiza al completarlos y se cierra cuando no queda nada.
+- Los números se copian tal como están escritos (`1.50`, `12345678901234567890`), los booleanos pasan a texto y
+  `null` queda vacío. Avisa de tipos incorrectos y recorta a los límites de
+  la API (10 000 caracteres por texto, 500 filas).
 
 ### Contenido del PDF (`formats`)
 
@@ -527,6 +549,7 @@ flowchart TB
   WS --> Prev["DocumentPreview"]
   WS --> Vars["HtmlVariablePanel"]
   Fill --> Form["DynamicForm<br/>+ ListField"]
+  Form --> Json["FillFromJsonDialog · ImportAlert<br/>rellenar desde JSON"]
   Fill --> Live["LivePreview<br/>useWatch · useTemplatePreview()"]
   Fill --> Viewer["PdfViewer"]
   Fill --> Postman["PostmanRequest<br/>useWatch · JSON para Postman"]

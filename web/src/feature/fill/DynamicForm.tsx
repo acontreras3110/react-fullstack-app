@@ -9,9 +9,13 @@
 //
 // Validación: esquema Zod generado en runtime + zodResolver.
 //   mode 'onTouched': valida un campo al salir de él y, desde entonces, en cada tecla.
+import { useState } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
 import { buildDummyValues } from './dummyData'
+import { FillFromJsonDialog } from './FillFromJsonDialog'
 import type { FormField, FormValues } from './formModel'
+import { ImportAlert } from './ImportAlert'
+import { hasData, type ImportProblem, type JsonImport } from './jsonImport'
 import { ListField } from './ListField'
 
 type DynamicFormProps = {
@@ -38,10 +42,14 @@ export function DynamicForm({
     control,
     handleSubmit,
     reset,
+    trigger,
+    getValues,
     formState: { errors, isSubmitted, isValid },
   } = form
 
   const errorCount = Object.keys(errors).length
+  // null = no hay alerta de importación. Antes del `return` de abajo: es un hook.
+  const [importProblems, setImportProblems] = useState<ImportProblem[] | null>(null)
 
   if (fields.length === 0) return <p className="muted">La plantilla no tiene comodines: no hay nada que rellenar.</p>
 
@@ -49,7 +57,28 @@ export function DynamicForm({
   // y la vista previa se entera por useWatch.
   // ❌ setValue campo por campo: 40 llamadas y las listas habría que ampliarlas aparte.
   // keepDefaultValues: los datos dummy NO pasan a ser los iniciales; «Limpiar» sigue vaciando.
-  const fillDummy = () => reset(buildDummyValues(fields), { keepDefaultValues: true })
+  const fillDummy = () => {
+    reset(buildDummyValues(fields), { keepDefaultValues: true })
+    setImportProblems(null)
+  }
+
+  const fillFromJson = ({ values, problems }: Extract<JsonImport, { ok: true }>) => {
+    // getValues(): lectura puntual en el evento, sin suscribirse (no re-renderiza).
+    if (hasData(getValues()) && !window.confirm('El formulario ya tiene datos. ¿Reemplazarlos con los del JSON?')) {
+      return false
+    }
+    reset(values, { keepDefaultValues: true })
+    setImportProblems(problems)
+    // reset borra los errores; trigger() valida todo YA y marca los campos que faltan sin
+    // esperar a que el usuario pase por ellos.
+    void trigger()
+    return true
+  }
+
+  const clear = () => {
+    reset()
+    setImportProblems(null)
+  }
 
   return (
     // handleSubmit(fn): previene el submit del navegador, valida con Zod y SOLO llama a fn
@@ -60,7 +89,14 @@ export function DynamicForm({
         <button type="button" onClick={fillDummy}>
           🎲 Rellenar con datos de prueba
         </button>
+        <FillFromJsonDialog fields={fields} onFill={fillFromJson} />
       </div>
+      <ImportAlert
+        control={control}
+        fields={fields}
+        problems={importProblems}
+        onClose={() => setImportProblems(null)}
+      />
 
       <div className="form-grid">
         {fields
@@ -95,7 +131,7 @@ export function DynamicForm({
             Cancelar
           </button>
         )}
-        <button type="button" onClick={() => reset()}>
+        <button type="button" onClick={clear}>
           Limpiar
         </button>
         {isSubmitted && !isValid && errorCount > 0 && (

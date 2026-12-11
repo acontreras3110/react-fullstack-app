@@ -9,7 +9,7 @@ type Column = { id: number; name: string } // id estable para `key` (❌ key={in
 
 type ListFormProps = {
   existingKeys: string[] // el nombre de la lista no puede repetir una variable
-  onInsert: (snippet: string) => void
+  onInsert: (snippet: string) => string | null // devuelve el motivo si no se pudo insertar
   disabled?: boolean
 }
 
@@ -17,6 +17,7 @@ export function ListForm({ existingKeys, onInsert, disabled = false }: ListFormP
   const [name, setName] = useState('')
   const [columns, setColumns] = useState<Column[]>([{ id: 0, name: '' }])
   const [display, setDisplay] = useState<ListDisplay>('table')
+  const [insertError, setInsertError] = useState<string | null>(null) // del último intento
 
   // ❌ useState + useEffect para los errores: irían un render por detrás.
   // ✅ Se calculan en cada render a partir de lo escrito y de las variables del documento.
@@ -32,7 +33,9 @@ export function ListForm({ existingKeys, onInsert, disabled = false }: ListFormP
   function handleSubmit(e: FormEvent) {
     e.preventDefault() // Enter en un input también envía: por eso se revalida aquí
     if (!valid || disabled) return
-    onInsert(listSnippet(cleanName, cleanColumns, display))
+    const error = onInsert(listSnippet(cleanName, cleanColumns, display))
+    setInsertError(error)
+    if (error) return // no se limpia: se corrige el cursor y se vuelve a pulsar
     setName('')
     setColumns([{ id: 0, name: '' }])
     setDisplay('table')
@@ -91,6 +94,11 @@ export function ListForm({ existingKeys, onInsert, disabled = false }: ListFormP
         <button type="submit" disabled={!valid || disabled}>
           Insertar en el cursor
         </button>
+        {insertError && (
+          <p className="error" role="alert">
+            ⚠️ {insertError}
+          </p>
+        )}
       </form>
     </details>
   )

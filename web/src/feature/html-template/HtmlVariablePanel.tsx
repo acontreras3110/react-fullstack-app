@@ -20,7 +20,7 @@ type HtmlVariablePanelProps = {
   variables: DetectedVariable[]
   isRequired: (key: string) => boolean
   onToggleRequired: (key: string) => void
-  onInsert: (snippet: string) => void
+  onInsert: (snippet: string) => string | null // null = insertado
   insertDisabled?: boolean // en "Vista previa" no hay cursor donde insertar
   hasHeader: boolean // DERIVADOS del html: el padre los calcula, aquí no se guardan
   hasFooter: boolean
