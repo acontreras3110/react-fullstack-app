@@ -412,13 +412,26 @@ main .variable-required[aria-pressed='true'] {
 }
 
 .condition-form label,
-.condition-form fieldset {
+.condition-form fieldset,
+.list-form label,
+.list-form fieldset {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.condition-form fieldset {
+.list-column {
+  display: flex;
+  gap: 4px;
+}
+
+.list-column input {
+  flex: 1;
+  min-width: 0;
+}
+
+.condition-form fieldset,
+.list-form fieldset {
   margin: 0;
   padding: 8px;
   min-width: 0;
@@ -553,7 +566,8 @@ main .page-tabs button[aria-pressed='true'] {
 
 @media (max-width: 900px) {
   .fill-layout {
-    grid-template-columns: 1fr;
+    /* minmax(0, …) y no `1fr`: una línea larga del <pre> no puede ensanchar la columna. */
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -607,6 +621,7 @@ main .page-tabs button[aria-pressed='true'] {
 
 .form-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-top: 14px;
@@ -643,7 +658,62 @@ main .page-tabs button[aria-pressed='true'] {
 
 /* ---------- Columna derecha: vista previa en vivo | PDF (paso 7) ---------- */
 .result-tabs {
+  flex-wrap: wrap; /* 5 pestañas: en columna estrecha bajan de línea (cada rótulo, entero) */
   margin-bottom: 8px;
+}
+
+.result-notice {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border: 1px solid #c9a400;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+/* ---------- Alerta tras «Rellenar desde JSON» ---------- */
+.import-alert {
+  position: relative;
+  max-height: 30vh;
+  overflow-y: auto;
+  margin-top: 8px;
+}
+
+.import-alert ul {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+
+.import-alert-close {
+  float: right;
+}
+
+/* ---------- Contenido extraído del PDF (Markdown / Texto / JSON) ---------- */
+.extracted-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.87rem;
+}
+
+/* Pestaña «Postman»: una URL larga baja de línea en vez de ensanchar la columna. */
+.postman-url code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.postman-help {
+  font-size: 0.85rem;
+}
+
+.postman-help code {
+  overflow-wrap: anywhere;
+}
+
+/* Texto y JSON conservan sus columnas (scroll); el Markdown trae párrafos largos y se ajusta. */
+.fill-result pre.wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* La hoja carta puede ser más ancha que la columna: el scroll queda dentro de la mesa. */

@@ -15,6 +15,7 @@
 // insertar HTML...). execCommand está "deprecated" pero sigue siendo la única API que
 // integra los cambios con el deshacer nativo (Ctrl+Z) del navegador.
 import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
+import { isBlockSnippet, makeRoomForBlock, UNSAFE_INSERT } from './blockInsert'
 import {
   blockLabel,
   decodeHbComment,
@@ -29,7 +30,7 @@ import { contentHeight, PAGE_SIZES, readPageSize } from './pageSize'
 
 // Lo que el padre puede pedirle a este componente (vía ref).
 export type DesignEditorHandle = {
-  insert: (snippet: string) => void // en el cursor
+  insert: (snippet: string) => string | null // en el cursor; devuelve por qué NO se insertó
   flush: () => string | null // emite YA lo pendiente (onChange) y lo devuelve; null = nada
   replace: (html: string) => void // documento NUEVO: descarta lo pendiente y recarga
 }
@@ -274,13 +275,13 @@ export function DesignEditor({ html, onChange, onPendingChange, ref, onFocus }: 
     scheduleSync() // execCommand dispara `input` en la mayoría de casos; por si acaso
   }
 
-  function insertNow(snippet: string) {
+  function insertNow(snippet: string): string | null {
     // ❌ execCommand('insertHTML'): Chrome saca el chip FUERA del párrafo si el cursor
     //    está al final de un bloque (comprobado). ✅ Range API: inserción exacta.
     //    Contra: esa inserción no entra en el Ctrl+Z nativo (el chip se borra con Retroceso).
     const doc = getDoc()
     const win = iframeRef.current?.contentWindow
-    if (!doc || !win) return
+    if (!doc || !win) return null
     win.focus() // recupera la selección que había en el iframe
     const selection = doc.getSelection()
     let range = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null
@@ -299,7 +300,9 @@ export function DesignEditor({ html, onChange, onPendingChange, ref, onFocus }: 
     const template = doc.createElement('template')
     template.innerHTML = protectHandlebars(snippet)
     const lastNode = template.content.lastChild
-    range.deleteContents() // si había texto seleccionado, el comodín lo reemplaza
+    // Una tabla no cabe dentro de un <p>, de otra tabla ni de un {{#each}}: se busca dónde.
+    if (!isBlockSnippet(snippet)) range.deleteContents() // si había texto seleccionado, el comodín lo reemplaza
+    else if (!makeRoomForBlock(doc, range)) return UNSAFE_INSERT
     // Una imagen cambia el alto del documento cuando termina de decodificarse: ajustar el iframe.
     template.content.querySelectorAll('img').forEach((img) =>
       img.addEventListener('load', () => setHeight(Math.max(doc.documentElement.scrollHeight, doc.body.scrollHeight)), {
@@ -315,14 +318,18 @@ export function DesignEditor({ html, onChange, onPendingChange, ref, onFocus }: 
     }
     decorateBlocks(doc) // etiquetas para bloques nuevos ({{#each}} insertado)
     scheduleSync()
+    return null
   }
 
   // API imperativa para el padre.
   useImperativeHandle(ref, () => ({
     insert(snippet: string) {
       // Con el iframe viejo se encola: se inserta al terminar de recargar.
-      if (isStale()) queuedRef.current.push(snippet)
-      else insertNow(snippet)
+      if (!isStale()) return insertNow(snippet)
+      // Un bloque puede ser rechazado y quien llama necesita saberlo ahora: no se encola.
+      if (isBlockSnippet(snippet)) return 'La vista Diseño se está actualizando: vuelve a insertar en un momento.'
+      queuedRef.current.push(snippet)
+      return null
     },
     flush,
     replace(next: string) {

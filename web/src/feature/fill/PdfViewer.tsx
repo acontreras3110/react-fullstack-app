@@ -5,33 +5,19 @@
 //    un string de 100 KB+ en el DOM es pesado.
 // ✅ Blob URL: apunta a los bytes en memoria del navegador... que NO se liberan solos.
 //
-// 🔑 useEffect = sincronizar con algo EXTERNO a React (aquí: memoria de blobs del navegador).
-//    Crear el recurso en el efecto y liberarlo en el CLEANUP:
-//    - llega otro PDF   -> cleanup del anterior (revoke) -> efecto con el nuevo;
-//    - se desmonta      -> cleanup (revoke).
-//    En desarrollo, StrictMode monta-desmonta-monta: el cleanup evita que se filtre la 1ª URL.
-import { useEffect, useState } from 'react'
+// Crear la URL y revocarla lo hace useObjectUrl (lo comparten el PDF y los .md/.txt/.json).
+import { useObjectUrl } from './useObjectUrl'
 
-function base64ToBlob(base64: string, type: string): Blob {
+// Fuera del componente: identidad ESTABLE (es dependencia del efecto de useObjectUrl).
+function pdfBlob(base64: string): Blob {
   const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
-  return new Blob([bytes], { type })
+  return new Blob([bytes], { type: 'application/pdf' })
 }
 
 type PdfViewerProps = { base64: string; filename: string }
 
 export function PdfViewer({ base64, filename }: PdfViewerProps) {
-  const [url, setUrl] = useState<string | null>(null)
-
-  useEffect(() => {
-    const objectUrl = URL.createObjectURL(base64ToBlob(base64, 'application/pdf'))
-    // La regla set-state-in-effect avisa (suele indicar estado derivable en el render).
-    // Aquí NO lo es: la URL es un recurso externo que debe nacer y morir con el efecto.
-    // ❌ useMemo(() => createObjectURL(...)) + revoke en cleanup: StrictMode ejecuta
-    //    cleanup + efecto otra vez -> revoca la URL que el iframe está mostrando.
-    // oxlint-disable-next-line react/set-state-in-effect
-    setUrl(objectUrl)
-    return () => URL.revokeObjectURL(objectUrl)
-  }, [base64])
+  const url = useObjectUrl(base64, pdfBlob)
 
   if (!url) return null
 

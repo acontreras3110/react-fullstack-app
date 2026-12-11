@@ -6,9 +6,13 @@ formulario a partir de ella y, al rellenarlo, el servidor devuelve el **PDF** fi
 1. **Editar plantilla**: editor visual (como un Word) o de código, con comodines Handlebars.
 2. **Rellenar formulario**: se genera solo, con un campo por comodín y validación.
    El botón **🎲 Rellenar con datos de prueba** completa todo de una vez (listas con 3 filas).
+   Con **📥 Rellenar desde JSON** se carga pegando un JSON o un archivo `.json`.
 3. **Vista previa en vivo**: mientras escribes se ve el documento con tus datos.
 4. **Generar PDF**: el servidor rellena la plantilla y Chromium (Playwright) la imprime en PDF.
-   Se puede **cancelar** a medias.
+   Se puede **cancelar** a medias. Además del PDF, se ve su contenido en **Markdown, texto y JSON**, con
+   botones **Copiar** y **Descargar**.
+5. **Probar en Postman**: la pestaña **📮 Postman** muestra el método, la URL y el JSON `{ "data": … }` con lo
+   que hay en el formulario, listos para copiar o descargar (no hace falta generar el PDF).
 
 ## Cómo funciona (vista simple)
 
@@ -62,6 +66,7 @@ flowchart LR
 | **Handlebars** | Rellenar la plantilla con los datos (escapa el HTML) |
 | **htmlparser2** | Saneado «quirúrgico»: quita `script`, `on*`… y deja el resto intacto |
 | **Playwright** (Chromium) | Convertir el HTML rellenado en PDF, sin JS ni red |
+| **LiteParse** (`@llamaindex/liteparse`) | Extraer el contenido del PDF (Markdown, texto, JSON), sin OCR ni red |
 | **Vitest** + **PGlite** | Tests con un Postgres en memoria (sin Docker) |
 | **Docker** + **Compose** | `db` → `migrate` → `api` |
 
@@ -115,6 +120,11 @@ Cada plantilla puede ir en una sección con niveles: `poliza > renovacion > clie
 - **Salto de página** (`pageBreak.ts`): botón **⤓ Salto de página** de la vista Diseño. Parte el párrafo en el
   cursor; en pantalla se ve como una franja entre hojas y en el PDF empieza una hoja nueva. Clic en la franja
   para quitarlo.
+- **Listas** (`ListForm.tsx`, `lists.ts`): **Nueva lista** en el panel pide nombre y columnas e inserta una
+  tabla (con bordes) o viñetas con `{{#each}}`. Si el cursor está dentro de un párrafo, este se parte (Diseño)
+  o la lista va detrás (Código). Dentro de una tabla, de una lista o de un `{{#each}}`, la nueva se inserta
+  **después** del contenedor más externo. Si no hay un sitio seguro (etiquetas o `{{#each}}` sin cerrar, cursor
+  fuera de `<body>`), no inserta y avisa (`blockInsert.ts`).
 - **Condiciones** (`ConditionForm.tsx`, `conditions.ts`): **Nueva condición** en el panel escribe
   `{{#ifEquals nota 1}}A{{else ifEquals nota 2}}B{{else}}C{{/ifEquals}}`. La vista previa del editor muestra
   todas las ramas; **Rellenar formulario** muestra solo la que corresponde al dato.
@@ -161,6 +171,7 @@ react-fullstack-app/
 │   │   │   ├── template.ts     saneado + detectar comodines
 │   │   │   ├── render.ts       rellenar con Handlebars
 │   │   │   ├── pdf.ts          Playwright: navegador reutilizado, timeout, límite de 3, cancelable
+│   │   │   ├── extract.ts      LiteParse: contenido del PDF en un proceso aparte, de uno en uno
 │   │   │   ├── schemas.ts      esquemas Zod de entrada/salida
 │   │   │   ├── openapi.ts      documento OpenAPI
 │   │   │   ├── logger.ts       logger propio (formato, escape, sin datos del usuario)
@@ -179,7 +190,7 @@ react-fullstack-app/
         └── feature/            una carpeta por funcionalidad:
             ├── templates/      página, barra (abrir/guardar/borrar), api.ts, queries.ts
             ├── html-template/  editor: Diseño · Código · Vista previa, variables, importar
-            ├── fill/           formulario dinámico, listas, vista previa en vivo, visor del PDF
+            ├── fill/           formulario dinámico, listas, vista previa en vivo, visor del PDF y su contenido
             ├── template/       tipos compartidos
             └── health/         indicador de conexión con la API
 ```
@@ -223,7 +234,7 @@ cd web && npm run gen:api        # regenera src/api/schema.d.ts desde /api/opena
 | PUT | `/api/templates/:id` | Reemplazar `{ name, html, variables }` |
 | DELETE | `/api/templates/:id` | Eliminar |
 | POST | `/api/templates/:id/render` | Vista previa `{ data }` → `{ html }` (no exige obligatorios) |
-| POST | `/api/templates/:id/pdf` | Generar PDF `{ data }` → `{ filename, pdfBase64 }` |
+| POST | `/api/templates/:id/pdf` | Generar PDF `{ data, formats? }` → `{ filename, pdfBase64, extracted?, extractionError? }` |
 | GET | `/api/openapi.json` | Especificación OpenAPI (contrato) |
 | GET | `/api/docs` | **Swagger UI**: leer y probar la API en el navegador |
 
@@ -238,6 +249,62 @@ cd web && npm run gen:api        # regenera src/api/schema.d.ts desde /api/opena
   "coberturas": [{ "codigo": "", "descripcion": "" }]
 }
 ```
+
+### Copiar la petición desde la app (Postman)
+
+En **Rellenar formulario → 📮 Postman**:
+
+1. Pulsa **🎲 Rellenar con datos de prueba** (o escribe tus datos).
+2. En Postman crea una petición `POST` con la URL copiada (p. ej. `http://localhost:3000/api/templates/32/pdf`).
+3. **Body → raw → JSON** y pega el resultado de **Copiar JSON**.
+
+Para recibir además el contenido del PDF, agrega `"formats": ["markdown","text","json"]` junto a `"data"`.
+Si faltan datos obligatorios, la pestaña lo avisa: la API responderá `422`.
+
+### Rellenar el formulario desde un JSON
+
+En **Rellenar formulario → 📥 Rellenar desde JSON**, pega el JSON o elige un archivo. Acepta los dos formatos:
+
+```jsonc
+{ "data": { "cliente": "Ana" }, "formats": ["json"] }   // el de la pestaña Postman
+{ "cliente": "Ana" }                                     // o solo los datos
+```
+
+- Si `data` es un objeto, se toma como envoltorio (una variable nunca es un objeto).
+- **Reemplaza** todo el formulario; lo ausente queda vacío. Lo que la plantilla no usa se ignora.
+- Si ninguna clave coincide con la plantilla, muestra un error y no toca nada. Si el formulario ya tiene datos,
+  pide confirmación.
+- Una alerta lista los obligatorios que faltan (variables, listas sin filas y columnas vacías por fila), se
+  actualiza al completarlos y se cierra cuando no queda nada.
+- Los números se copian tal como están escritos (`1.50`, `12345678901234567890`), los booleanos pasan a texto y
+  `null` queda vacío. Avisa de tipos incorrectos y recorta a los límites de
+  la API (10 000 caracteres por texto, 500 filas).
+
+### Contenido del PDF (`formats`)
+
+`POST /api/templates/:id/pdf` acepta `formats` (máx. 3: `"markdown"`, `"text"`, `"json"`). Sin él, la respuesta
+no cambia.
+
+```jsonc
+// { "data": { ... }, "formats": ["markdown", "json"] }
+{
+  "filename": "Carta.pdf",
+  "pdfBase64": "JVBERi0...",
+  "extracted": { "markdown": "# Título ...", "json": "{\n  \"pages\": [ ... ] }" }, // "text" si se pide
+  "extractionError": "..."   // solo si la extracción falló o quedó incompleta
+}
+```
+
+- `json` es un **string** JSON indentado: `{ pages: [{ page, width, height, textItems: [{ text, x, y, width,
+  height, fontName, fontSize }] }] }` (puntos, origen arriba a la izquierda).
+- **El PDF manda:** si la extracción falla o tarda demasiado, responde **200** con el PDF y `extractionError`.
+- Lo hace **LiteParse** sobre el PDF ya generado, **sin OCR ni red**, en un proceso aparte: de uno en uno, 4 s
+  por parseo (se mata el proceso), 5 s contando la cola y máximo 200 páginas.
+- **Límite de diseño:** con `formats` la respuesta, PDF incluido, **espera a la extracción**: como máximo esos
+  5 s. La cola es compartida, así que los parseos de otras peticiones también consumen ese plazo.
+- Si el cliente cancela responde `499`, pero un parseo ya empezado termina solo (o lo mata el límite de 4 s).
+- El Markdown se **reconstruye** desde la posición del texto: las tablas con bordes salen bien, pero las viñetas
+  de las listas `<ul>` se pierden (quedan como un párrafo) y una tabla sin bordes puede perder su cabecera.
 
 ### Vista previa y cancelación
 
@@ -268,14 +335,14 @@ Postman → **Import** → elegir el archivo. Variable `baseUrl` = `http://local
 |---|---|
 | 1 · Sistema | Health, OpenAPI |
 | 2 · Plantillas | Crear (guarda `templateId`), Listar, Obtener, Reemplazar (PUT, comprueba el saneado de `<script>`) |
-| 3 · Vista previa y PDF | Vista previa sin obligatorios, Generar PDF (pestaña **Visualize** muestra el PDF) |
-| 4 · Errores | 422 falta dato, 422 Handlebars inválido, 422 variable sin definir, 404, 404 en vista previa |
+| 3 · Vista previa y PDF | Vista previa sin obligatorios, Generar PDF (pestaña **Visualize** muestra el PDF), PDF con contenido extraído, PDF solo Markdown / Texto / JSON |
+| 4 · Errores | 422 falta dato, 422 Handlebars inválido, 422 variable sin definir, 404, 404 en vista previa, 422 formato no soportado |
 | 5 · Limpieza | Eliminar y comprobar 404 |
 
 Cada petición trae **tests**. Ejecutarla entera (Runner de Postman o por consola):
 
 ```bash
-npx newman run postman/templates-api.postman_collection.json            # 15 peticiones, 30 asserts
+npx newman run postman/templates-api.postman_collection.json            # 20 peticiones, 45 asserts
 npx newman run postman/templates-api.postman_collection.json --env-var baseUrl=http://localhost:3000
 ```
 
@@ -317,6 +384,7 @@ cambiar a Pino toca un archivo. **Una línea por evento**:
 | `template.sanitize` | Cuántos elementos y atributos se quitaron al guardar (`WARN`) |
 | `templates.create` / `update` / `delete` | `INFO` con el id |
 | `pdf.queue`, `pdf.getBrowser`, `pdf.htmlToPdf` | Cola, arranque y caída de Chromium, duración y bytes, cancelado, timeout |
+| `pdf.extract` | Extracción del contenido: duración y páginas; recortada, fallo o timeout (`WARN`); cancelada |
 
 **Nunca se registra:** valores del formulario, HTML, Base64, contraseñas, `DATABASE_URL`, nombres de plantilla
 o de archivo, ni el **mensaje** de las excepciones (Handlebars, Zod, pg o Playwright pueden citar el HTML o los
@@ -481,8 +549,10 @@ flowchart TB
   WS --> Prev["DocumentPreview"]
   WS --> Vars["HtmlVariablePanel"]
   Fill --> Form["DynamicForm<br/>+ ListField"]
+  Form --> Json["FillFromJsonDialog · ImportAlert<br/>rellenar desde JSON"]
   Fill --> Live["LivePreview<br/>useWatch · useTemplatePreview()"]
   Fill --> Viewer["PdfViewer"]
+  Fill --> Postman["PostmanRequest<br/>useWatch · JSON para Postman"]
 ```
 
 - **Estado del servidor** (plantillas, vista previa, PDF) → TanStack Query. **Borrador** → `useState`. Lo demás se **deriva**.

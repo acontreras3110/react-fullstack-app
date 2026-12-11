@@ -336,6 +336,202 @@
             },
             "description": "Rellena la plantilla guardada con `data` y devuelve `{ filename, pdfBase64 }`.\nPara ver el PDF: copia `pdfBase64` y pégalo en un decodificador Base64 -> PDF, o usa la pestaña *Visualize*."
           }
+        },
+        {
+          "name": "Generar PDF con contenido extraído",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"trae los tres formatos\", () => pm.expect(r.extracted).to.have.all.keys(\"markdown\", \"text\", \"json\"));",
+                  "pm.test(\"el markdown incluye los datos\", () => pm.expect(r.extracted.markdown).to.include(\"Incendio\"));",
+                  "pm.test(\"json con páginas\", () => pm.expect(JSON.parse(r.extracted.json).pages).to.not.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/templates/{{templateId}}/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "templates",
+                "{{templateId}}",
+                "pdf"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"cliente\": \"Ana <b>Pérez</b>\",\n    \"medio-pago\": \"1\",\n    \"coberturas\": [\n      {\n        \"codigo\": \"A1\",\n        \"descripcion\": \"Incendio\"\n      },\n      {\n        \"codigo\": \"B2\",\n        \"descripcion\": \"Robo\"\n      }\n    ]\n  },\n  \"formats\": [\n    \"markdown\",\n    \"text\",\n    \"json\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Igual que *Generar PDF* y además `formats`: devuelve `extracted` (LiteParse, sin OCR). Si la extracción falla: 200 con el PDF y `extractionError`."
+          }
+        },
+        {
+          "name": "PDF · solo Markdown",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"solo trae markdown\", () => pm.expect(r.extracted).to.have.all.keys(\"markdown\"));",
+                  "pm.test(\"incluye los datos\", () => pm.expect(r.extracted.markdown).to.include(\"Incendio\"));",
+                  "pm.visualizer.set(`<pre>{{contenido}}</pre>`, { contenido: r.extracted.markdown });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/templates/{{templateId}}/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "templates",
+                "{{templateId}}",
+                "pdf"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"cliente\": \"Ana Pérez\",\n    \"medio-pago\": \"1\",\n    \"coberturas\": [\n      {\n        \"codigo\": \"A1\",\n        \"descripcion\": \"Incendio\"\n      },\n      {\n        \"codigo\": \"B2\",\n        \"descripcion\": \"Robo\"\n      }\n    ]\n  },\n  \"formats\": [\n    \"markdown\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Pide solo `markdown`. La pestaña *Visualize* lo muestra con sus saltos de línea."
+          }
+        },
+        {
+          "name": "PDF · solo Texto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"solo trae texto\", () => pm.expect(r.extracted).to.have.all.keys(\"text\"));",
+                  "pm.test(\"incluye los datos\", () => pm.expect(r.extracted.text).to.include(\"Incendio\"));",
+                  "pm.visualizer.set(`<pre>{{contenido}}</pre>`, { contenido: r.extracted.text });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/templates/{{templateId}}/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "templates",
+                "{{templateId}}",
+                "pdf"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"cliente\": \"Ana Pérez\",\n    \"medio-pago\": \"1\",\n    \"coberturas\": [\n      {\n        \"codigo\": \"A1\",\n        \"descripcion\": \"Incendio\"\n      },\n      {\n        \"codigo\": \"B2\",\n        \"descripcion\": \"Robo\"\n      }\n    ]\n  },\n  \"formats\": [\n    \"text\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Pide solo `text`. La pestaña *Visualize* lo muestra con sus saltos de línea."
+          }
+        },
+        {
+          "name": "PDF · solo JSON",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"solo trae json\", () => pm.expect(r.extracted).to.have.all.keys(\"json\"));",
+                  "pm.test(\"tiene elementos de texto\", () => pm.expect(JSON.parse(r.extracted.json).pages[0].textItems).to.not.be.empty);",
+                  "pm.visualizer.set(`<pre>{{contenido}}</pre>`, { contenido: r.extracted.json });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/templates/{{templateId}}/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "templates",
+                "{{templateId}}",
+                "pdf"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {\n    \"cliente\": \"Ana Pérez\",\n    \"medio-pago\": \"1\",\n    \"coberturas\": [\n      {\n        \"codigo\": \"A1\",\n        \"descripcion\": \"Incendio\"\n      },\n      {\n        \"codigo\": \"B2\",\n        \"descripcion\": \"Robo\"\n      }\n    ]\n  },\n  \"formats\": [\n    \"json\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Pide solo `json`: un string con las páginas y sus elementos de texto."
+          }
         }
       ]
     },
@@ -545,6 +741,52 @@
               }
             },
             "description": "La plantilla no existe."
+          }
+        },
+        {
+          "name": "422 · Formato no soportado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"tiene detail\", () => pm.expect(pm.response.json()).to.have.property(\"detail\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/templates/{{templateId}}/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "templates",
+                "{{templateId}}",
+                "pdf"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"data\": {},\n  \"formats\": [\n    \"xml\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Solo se admiten `markdown`, `text` y `json`."
           }
         }
       ]

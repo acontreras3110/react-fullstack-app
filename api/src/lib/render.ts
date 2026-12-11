@@ -2,6 +2,7 @@ import Handlebars from "handlebars";
 import { z } from "zod";
 import type { Template } from "@/db/schema";
 import { HttpError } from "./http";
+import { PdfFormat } from "./schemas";
 import { sanitizeTemplateHtml } from "./template";
 
 /**
@@ -25,6 +26,9 @@ export const RenderInput = z.object({
   data: z.record(z.string().max(100), z.union([Text, z.array(z.record(z.string().max(100), Text)).max(500)])),
 });
 export type RenderData = z.infer<typeof RenderInput>["data"];
+
+/** Cuerpo de /pdf: además de los datos, en qué formatos devolver también el contenido del PDF. */
+export const PdfInput = RenderInput.extend({ formats: z.array(PdfFormat).max(3).optional() });
 
 const isEmpty = (v: RenderData[string] | undefined) =>
   v === undefined || (typeof v === "string" ? v.trim() === "" : v.length === 0);

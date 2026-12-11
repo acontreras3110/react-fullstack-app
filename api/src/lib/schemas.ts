@@ -53,7 +53,22 @@ export const TemplateOut = z.object({
 export const TemplateSummary = TemplateOut.omit({ html: true });
 export const TemplateList = z.object({ items: z.array(TemplateSummary) });
 
-export const PdfOut = z.object({ filename: z.string(), pdfBase64: z.string() });
+export const PdfFormat = z.enum(["markdown", "text", "json"]);
+export type PdfFormat = z.infer<typeof PdfFormat>;
+
+export const PdfExtracted = z.object({
+  markdown: z.string().optional(),
+  text: z.string().optional(),
+  json: z.string().optional().meta({ description: "JSON indentado: páginas y sus elementos de texto" }),
+});
+export type PdfExtracted = z.infer<typeof PdfExtracted>;
+
+export const PdfOut = z.object({
+  filename: z.string(),
+  pdfBase64: z.string(),
+  extracted: PdfExtracted.optional().meta({ description: "Solo si se pidieron `formats`" }),
+  extractionError: z.string().optional().meta({ description: "La extracción falló o quedó incompleta (el PDF sí va)" }),
+});
 
 export const RenderOut = z.object({ html: z.string() });
 

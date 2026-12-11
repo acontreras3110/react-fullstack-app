@@ -13,6 +13,7 @@
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
+    "@llamaindex/liteparse": "^2.23.0",
     "drizzle-orm": "^0.45.4",
     "handlebars": "^4.7.10",
     "htmlparser2": "^12.0.0",

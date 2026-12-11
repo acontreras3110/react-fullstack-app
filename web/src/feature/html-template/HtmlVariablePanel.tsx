@@ -9,6 +9,7 @@ import { ConditionForm } from './ConditionForm'
 import type { Part } from './headerFooter'
 import { imageTag } from './images'
 import { ImageButton } from './ImageTools'
+import { ListForm } from './ListForm'
 import type { Margins } from './margins'
 import { MarginsSection } from './MarginsSection'
 import type { PageSize } from './pageSize'
@@ -19,7 +20,7 @@ type HtmlVariablePanelProps = {
   variables: DetectedVariable[]
   isRequired: (key: string) => boolean
   onToggleRequired: (key: string) => void
-  onInsert: (snippet: string) => void
+  onInsert: (snippet: string) => string | null // null = insertado
   insertDisabled?: boolean // en "Vista previa" no hay cursor donde insertar
   hasHeader: boolean // DERIVADOS del html: el padre los calcula, aquí no se guardan
   hasFooter: boolean
@@ -124,13 +125,15 @@ export function HtmlVariablePanel({
           }}
         >
           <h3>Nueva variable</h3>
-          <input value={newKey} onChange={(e) => setNewKey(e.target.value)} placeholder="numero-poliza" />
+          <input value={newKey} onChange={(e) => setNewKey(e.target.value)} placeholder="nombre-variable" />
           {cleanKey !== '' && !validKey && <p className="error">Letras, números, "_" o "-"; empieza por letra</p>}
           <button type="submit" className="primary" disabled={!validKey || insertDisabled}>
             Insertar en el cursor
           </button>
         </form>
       </details>
+
+      <ListForm existingKeys={variables.map((v) => v.key)} onInsert={onInsert} disabled={insertDisabled} />
 
       <details className="panel-card image-section">
         <summary>🖼️ Imagen</summary>

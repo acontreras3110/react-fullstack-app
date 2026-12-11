@@ -322,7 +322,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Generar PDF (Base64) con los datos del formulario */
+        /** Generar PDF (Base64) con los datos del formulario y, opcionalmente, extraer su contenido */
         post: {
             parameters: {
                 query?: never;
@@ -334,7 +334,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["RenderInput"];
+                    "application/json": components["schemas"]["PdfInput"];
                 };
             };
             responses: {
@@ -511,9 +511,26 @@ export interface components {
                 }[];
             };
         };
+        PdfInput: {
+            data: {
+                [key: string]: string | {
+                    [key: string]: string;
+                }[];
+            };
+            formats?: ("markdown" | "text" | "json")[];
+        };
         PdfOut: {
             filename: string;
             pdfBase64: string;
+            /** @description Solo si se pidieron `formats` */
+            extracted?: {
+                markdown?: string;
+                text?: string;
+                /** @description JSON indentado: páginas y sus elementos de texto */
+                json?: string;
+            };
+            /** @description La extracción falló o quedó incompleta (el PDF sí va) */
+            extractionError?: string;
         };
         HealthOut: {
             /** @enum {string} */
