@@ -1,0 +1,120 @@
+/* Pestaña «Comparar PDF». Usa las variables del tema (claro/oscuro) de index.css. */
+.compare-pickers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.compare-drop {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.compare-drop[data-over='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.compare-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.compare-summary,
+.compare-page {
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.compare-summary p {
+  margin: 4px 0;
+}
+
+.compare-warn {
+  padding: 6px 10px;
+  border: 1px solid var(--danger-border);
+  border-radius: 8px;
+  background: var(--danger-soft);
+}
+
+.compare-check {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.compare-page h3,
+.compare-page h4 {
+  margin: 0 0 6px;
+}
+
+/* El texto del PDF conserva sus saltos de línea. */
+.compare-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+/* No solo color: añadido subrayado, borrado tachado. */
+.compare-text ins {
+  background: #d1f7d6;
+  color: #0b4f1a;
+  text-decoration: underline;
+}
+
+.compare-text del {
+  background: #fed7d7;
+  color: #7a1212;
+  text-decoration: line-through;
+}
+
+:root[data-theme='dark'] .compare-text ins {
+  background: #12361c;
+  color: #9be9a8;
+}
+
+:root[data-theme='dark'] .compare-text del {
+  background: #43191b;
+  color: #ffb4ae;
+}
+
+.compare-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.compare-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.compare-images {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.compare-images figure {
+  margin: 0;
+}
+
+.compare-images img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  background: #fff;
+}

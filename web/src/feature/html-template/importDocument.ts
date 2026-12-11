@@ -1,6 +1,7 @@
 // Word (.docx) o PDF -> plantilla HTML (sin React). Todo ocurre en el NAVEGADOR: el archivo no
 // se sube a ningún sitio. Las librerías se cargan con `import()` solo al usarlas.
 import { BLANK_TEMPLATE } from './blankTemplate'
+import { loadPdfjs, PDF_OPTIONS } from '../../lib/pdfjs'
 import { fileToDataUrl, MAX_TEMPLATE_CHARS } from './images'
 
 export type PdfMode = 'text' | 'image'
@@ -46,20 +47,19 @@ export async function importDocx(file: File): Promise<Imported> {
 }
 
 async function openPdf(file: File) {
-  const pdfjs = await import('pdfjs-dist')
-  pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default
-  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) })
+  const pdfjs = await loadPdfjs()
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), ...PDF_OPTIONS })
   const pdf = await task.promise.catch(() => {
     throw new Error('No se pudo abrir el PDF (¿dañado o con contraseña?).')
   })
   return { pdf, close: () => task.destroy() }
 }
 
-type Piece = { text: string; x: number; y: number; width: number; size: number }
-type Line = { text: string; y: number; size: number; right: number }
+export type Piece = { text: string; x: number; y: number; width: number; size: number }
+export type Line = { text: string; y: number; size: number; right: number }
 
 /** Un PDF solo guarda letras con posición: aquí se agrupan en líneas por su altura. */
-function toLines(pieces: Piece[]): Line[] {
+export function toLines(pieces: Piece[]): Line[] {
   const rows: Piece[][] = []
   for (const piece of [...pieces].sort((a, b) => b.y - a.y || a.x - b.x)) {
     const row = rows.at(-1)
