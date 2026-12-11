@@ -614,3 +614,49 @@ Código: `feature/fill/` (`jsonImport.ts`, `FillFromJsonDialog.tsx`, `ImportAler
 🔍 Pruébalo: pega un JSON con una sola variable y mira la alerta; completa los campos: se cierra, y no vuelve al
 borrar uno. Con datos escritos, pega otra vez y cancela la confirmación. Prueba `{` y `{"x": 1}` (error dentro
 del diálogo, formulario intacto).
+
+## Extra · Pestaña «🔍 Comparar PDF» ✅
+Código: `feature/compare/` (`ComparePage.tsx`, `comparePdfs.ts`, `textDiff.ts` y `pixelDiff.ts` —estos dos sin
+React ni pdf.js—, vistas `TextView` / `VisualView` / `SideBySideView`, `FilePicker`, `useBlobUrl`).
+
+- **Todo en el navegador**: los bytes salen del disco a pdf.js; no hay `fetch`. Por eso no hay TanStack Query
+  (no hay datos remotos): una tarea local con progreso, en `useState`.
+- **Estado = unión discriminada** (`idle | running | error | done`). ❌ Tres booleanos (`loading`, `error`,
+  `result`) permiten "cargando y con resultado" a la vez. ✅ Un solo `run` y cada estado lleva SUS datos.
+- **Cancelar la comparación vieja**: un `AbortController` en un `useRef` (no pinta nada, no debe re-renderizar).
+  Lanzar otra, cambiar un archivo, «Cancelar» o desmontar -> `abort()`; `comparePdfs` comprueba
+  `signal.throwIfAborted()` entre pasos y el componente ignora lo que llegue de una ejecución abortada.
+  Además, al abortar se llama a `task.destroy()` (getDocument) y `renderTask.cancel()` (página en curso): la
+  promesa se rechaza al instante y el worker se libera, sin esperar a terminar la página. Los errores que eso
+  provoca se convierten en un único `AbortError`, tratado como cancelación silenciosa.
+  ❌ Sin esto, una comparación lenta que acaba tarde pisaría el resultado de la nueva.
+- **Memoria**: de a UNA página: se dibuja A, luego B, se compara y se libera el canvas (`width = 0`). Solo
+  se guardan 3 PNG comprimidos por página (A, B, diferencias); las `<img>` usan `useBlobUrl`, que revoca la URL.
+- **Rendimiento del diff**: se hace por página (no sobre el documento entero) y con `timeout` de jsdiff; si se
+  agota, esa página se muestra como cambiada. Entre páginas hay un `setTimeout(0)` para que React pinte el
+  progreso. El resultado se calcula UNA vez y las vistas solo lo leen (nada se recalcula al cambiar de vista).
+- **Páginas de distinto tamaño**: se pegan en la esquina de un lienzo blanco común (`padToCanvas`) y se avisa.
+  Si un PDF tiene menos páginas, el lado que falta es una página en blanco.
+- **Recursos de pdf.js propios**: fuentes estándar, CMaps, ICC y wasm (JPEG2000/JBIG2) sin CDN. Sin ellos los
+  PDF escaneados o con fuentes no incrustadas salen en blanco. Un plugin de `vite.config.ts` (`pdfjsAssets`) los
+  sirve en dev y los emite en `dist/pdfjs/` en build, con nombres fijos; `lib/pdfjs.ts` (compartido con el
+  importador) pasa `wasmUrl`, `cMapUrl`, `iccUrl`, `standardFontDataUrl` y `maxImageSize` (4096², contra bombas de imagen).
+- **Orden del texto**: `getTextContent` da los trozos en orden del flujo, no de lectura. Se agrupan por línea y
+  se ordenan por posición (`toLines`, la del importador) y se normaliza a NFC.
+- **Límites conocidos**: un texto que cambia de PÁGINA aparece como borrado en una y añadido en otra (se compara
+  página a página); y un diff muy largo puede tardar (tope de 1,5 s por página).
+- **Validación en capas**: tipo `application/pdf` (o vacío: Windows a veces no lo informa; manda la cabecera), tamaño (20 MB), cabecera `%PDF-` en el primer KB (el tipo lo
+  declara el navegador y no basta), y luego pdf.js: `PasswordException` -> «protegido con contraseña»; cualquier
+  otro fallo -> «¿dañado?». Máx. 100 páginas. Sin texto en ningún lado -> aviso de «escaneado» y la vista Visual sigue.
+- **Seguridad**: pdf.js 6 ya no evalúa código ni ejecuta scripts del PDF (las opciones `isEvalSupported` /
+  `enableScripting` ya no existen para `getDocument`); sin `url` no hace red; el worker sale del bundle
+  (`?url`), sin CDN. El texto extraído se pinta como hijo de `<ins>/<del>/<span>` (React lo escapa):
+  ❌ `dangerouslySetInnerHTML`.
+- **Pestaña siempre montada** (oculta con `hidden`, como las otras): al cambiar de pestaña no se pierden
+  archivos ni resultado.
+- Accesibilidad: `aria-pressed` en pestañas y vistas, `alt` en cada imagen, `role="status"`/`alert`, y el
+  diff no depende solo del color (añadido subrayado, borrado tachado).
+
+🔍 Pruébalo: compara dos PDF casi iguales (Texto: verde/rojo; Visual: rojo en la tercera imagen). Prueba un
+`.txt`, un PDF corrupto, y lanza «Comparar» y cambia un archivo a mitad: no aparece el resultado viejo.
+En DevTools → Red no sale ninguna petición con los PDF.

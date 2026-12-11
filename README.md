@@ -52,7 +52,8 @@ flowchart LR
 | **CodeMirror** | Vista «Código» del editor |
 | **Handlebars** | Detectar comodines (AST) y la vista previa con marcadores |
 | **mammoth** | Importar Word (`.docx`) como HTML |
-| **pdf.js** (`pdfjs-dist`) | Importar PDF: extraer el texto o dibujar las páginas como imagen |
+| **pdf.js** (`pdfjs-dist`) | Importar PDF (texto o páginas como imagen) y «Comparar PDF» (texto y render por página) |
+| **diff** + **pixelmatch** | «Comparar PDF»: diff de texto por palabra (jsdiff) y de píxeles entre páginas |
 | **openapi-typescript** | Tipos de la API generados desde `/api/openapi.json` |
 | **oxlint** | Linter |
 
@@ -74,6 +75,13 @@ flowchart LR
 
 Botón **🌙 Oscuro / ☀️ Claro** en la cabecera; se recuerda en `localStorage` (`web/src/lib/theme.ts`). Cambia la
 interfaz y el editor de código. La hoja del documento sigue blanca, como saldrá en el PDF.
+
+## Comparar PDF
+
+Tercera pestaña: elige dos PDF (A original, B nuevo) y compara su **texto** (diff por palabra, agregado en verde y
+borrado en rojo), su **aspecto** (A, B y una imagen con los píxeles distintos en rojo, % de cambio por página) y
+ambos textos **lado a lado**. Todo ocurre en el navegador con pdf.js: los PDF no se suben a ningún servidor.
+Límites: 20 MB y 100 páginas por archivo; PDF con contraseña, dañado o sin texto (escaneado) se avisa sin romper. Las fuentes y recursos de pdf.js se sirven desde la propia app (sin CDN).
 
 ## Secciones de plantillas
 
@@ -190,6 +198,7 @@ react-fullstack-app/
         └── feature/            una carpeta por funcionalidad:
             ├── templates/      página, barra (abrir/guardar/borrar), api.ts, queries.ts
             ├── html-template/  editor: Diseño · Código · Vista previa, variables, importar
+            ├── compare/        «Comparar PDF»: dos PDF locales, diff de texto + visual (sin subir nada)
             ├── fill/           formulario dinámico, listas, vista previa en vivo, visor del PDF y su contenido
             ├── template/       tipos compartidos
             └── health/         indicador de conexión con la API
@@ -542,6 +551,7 @@ sequenceDiagram
 flowchart TB
   App --> Page["TemplateEditorPage<br/>useTemplate(id) · pestañas"]
   Page --> WS["✎ HtmlTemplateWorkspace<br/>estado del borrador: name, html"]
+  Page --> Cmp["🔍 ComparePage<br/>comparePdfs · AbortController · sin servidor"]
   Page --> Fill["📝 FillTemplate<br/>useGeneratePdf() · useTemplateForm()"]
   WS --> Bar["TemplateBar<br/>abrir · guardar · borrar"]
   WS --> Design["DesignEditor"]
